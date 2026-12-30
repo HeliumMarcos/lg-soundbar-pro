@@ -49,8 +49,8 @@ import kotlin.math.hypot
  * Mapa visual top-down interativo dos alto-falantes da soundbar.
  * Permite tocar em qualquer alto-falante do mapa para selecioná-lo e destacá-lo na lista.
  *
- * Distingue claramente:
- *  - (1) Frontais E/D (referência)
+ * Distingue claramente todos os grupos do diagrama 9.1.5:
+ *  - (1) Frontais E/D (Left & Right front-firing — referência fixa 0 dB do Volume geral)
  *  - (2) Central frontal + (4) Central superior (up-firing de voz)
  *  - (3) Atmos superiores E/D (up-firing L/R)
  *  - (5) Surround laterais E/D (side-firing na barra)
@@ -76,16 +76,18 @@ fun SpeakerMapCard(
 
     val density = LocalDensity.current
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var frontLrSelected by remember(activeChannel) { mutableStateOf(false) }
 
-    val activeDescription = when (activeChannel) {
-        SpeakerChannel.SUBWOOFER -> "⑥ Subwoofer (subgrave dedicado)"
-        SpeakerChannel.CENTER -> "② Central + ④ Central superior (vozes projetadas)"
-        SpeakerChannel.FRONT_TOP -> "③ Superiores E/D (Atmos teto frontal)"
-        SpeakerChannel.FRONT_SIDE -> "⑤ Laterais E/D (surround lateral da barra)"
-        SpeakerChannel.REAR -> "⑧ Traseiros frontais (direcionados ao ouvinte)"
-        SpeakerChannel.REAR_TOP -> "⑦ Superiores traseiros (Atmos teto traseiro)"
-        SpeakerChannel.REAR_SIDE -> "⑨ Laterais traseiros (abertura surround traseira)"
-        null -> "Toque em um alto-falante no mapa ou arraste um slider"
+    val activeDescription = when {
+        frontLrSelected -> "① Frontais E/D (referência fixa 0 dB — controlados pelo Volume geral)"
+        activeChannel == SpeakerChannel.SUBWOOFER -> "⑥ Subwoofer (subgrave dedicado)"
+        activeChannel == SpeakerChannel.CENTER -> "② Central + ④ Central superior (vozes projetadas)"
+        activeChannel == SpeakerChannel.FRONT_TOP -> "③ Superiores E/D (Atmos teto frontal)"
+        activeChannel == SpeakerChannel.FRONT_SIDE -> "⑤ Laterais E/D (surround lateral da barra)"
+        activeChannel == SpeakerChannel.REAR -> "⑧ Traseiros frontais (direcionados ao ouvinte)"
+        activeChannel == SpeakerChannel.REAR_TOP -> "⑦ Superiores traseiros (Atmos teto traseiro)"
+        activeChannel == SpeakerChannel.REAR_SIDE -> "⑨ Laterais traseiros (abertura surround traseira)"
+        else -> "Toque em um alto-falante no mapa ou arraste um slider"
     }
 
     Card(
@@ -104,7 +106,20 @@ fun SpeakerMapCard(
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
                 )
-                if (activeChannel != null && activeDb != null) {
+                if (frontLrSelected) {
+                    Surface(
+                        color = Color(0xFF38BDF8).copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Frontais E/D: Ref. 0 dB",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8)
+                        )
+                    }
+                } else if (activeChannel != null && activeDb != null) {
                     Surface(
                         color = AccentIndigo.copy(alpha = 0.35f),
                         shape = RoundedCornerShape(8.dp)
@@ -142,9 +157,13 @@ fun SpeakerMapCard(
                             val sideOffset = with(density) { 14.dp.toPx() }
                             val rearUpOffset = with(density) { 16.dp.toPx() }
                             val rearSideOffset = with(density) { 16.dp.toPx() }
-                            val hitRadius = with(density) { 30.dp.toPx() }
+                            val hitRadius = with(density) { 28.dp.toPx() }
 
-                            val targets = mutableListOf<Pair<SpeakerChannel, Offset>>()
+                            // null = Frontais E/D (referência fixa)
+                            val targets = mutableListOf<Pair<SpeakerChannel?, Offset>>()
+                            targets += null to Offset(barLeft + barW * 0.16f, barTop + barH * 0.5f)
+                            targets += null to Offset(barLeft + barW * 0.84f, barTop + barH * 0.5f)
+
                             if (SpeakerChannel.SUBWOOFER in supportedChannels) {
                                 targets += SpeakerChannel.SUBWOOFER to Offset(w * 0.13f, h * 0.44f)
                             }
@@ -182,7 +201,13 @@ fun SpeakerMapCard(
                                 .map { (ch, pt) -> ch to hypot(tap.x - pt.x, tap.y - pt.y) }
                                 .minByOrNull { it.second }
                             if (nearest != null && nearest.second <= hitRadius) {
-                                onChannelSelected(nearest.first)
+                                val ch = nearest.first
+                                if (ch == null) {
+                                    frontLrSelected = true
+                                } else {
+                                    frontLrSelected = false
+                                    onChannelSelected(ch)
+                                }
                             }
                         }
                     }
@@ -194,6 +219,7 @@ fun SpeakerMapCard(
                 val dimColor = Color(0xFF4B5366)
                 val bodyColor = SurfaceCardElevated
                 val activeColor = AccentPeriwinkle
+                val frontLrColor = Color(0xFF38BDF8)
                 val voiceUpColor = StatusAmber
                 val subColor = StatusGreen
 
@@ -217,12 +243,20 @@ fun SpeakerMapCard(
                     cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                 )
 
-                // (1) Frontais E/D (referência)
-                drawSpeakerDot(Offset(barLeft + barW * 0.18f, barTop + barH * 0.5f), dimColor, active = false)
-                drawSpeakerDot(Offset(barLeft + barW * 0.82f, barTop + barH * 0.5f), dimColor, active = false)
+                // (1) Frontais E/D (Left & Right front-firing — referência fixa 0 dB)
+                drawSpeakerDot(
+                    Offset(barLeft + barW * 0.16f, barTop + barH * 0.5f),
+                    if (frontLrSelected) frontLrColor else frontLrColor.copy(alpha = 0.45f),
+                    active = frontLrSelected
+                )
+                drawSpeakerDot(
+                    Offset(barLeft + barW * 0.84f, barTop + barH * 0.5f),
+                    if (frontLrSelected) frontLrColor else frontLrColor.copy(alpha = 0.45f),
+                    active = frontLrSelected
+                )
 
                 // (2) Central frontal
-                val centerActive = activeChannel == SpeakerChannel.CENTER
+                val centerActive = !frontLrSelected && activeChannel == SpeakerChannel.CENTER
                 drawSpeakerDot(
                     Offset(cx, barTop + barH * 0.5f),
                     if (centerActive) activeColor else dimColor,
@@ -238,7 +272,7 @@ fun SpeakerMapCard(
                         radiusDp = 5.5f
                     )
                     // (3) Atmos superiores E/D (up-firing L/R)
-                    val topActive = activeChannel == SpeakerChannel.FRONT_TOP
+                    val topActive = !frontLrSelected && activeChannel == SpeakerChannel.FRONT_TOP
                     drawSpeakerDot(
                         Offset(barLeft + barW * 0.22f, barTop - 13.dp.toPx()),
                         if (topActive) activeColor else dimColor,
@@ -253,7 +287,7 @@ fun SpeakerMapCard(
 
                 // (5) Surround laterais E/D na barra
                 if (hasFrontSide) {
-                    val sideActive = activeChannel == SpeakerChannel.FRONT_SIDE
+                    val sideActive = !frontLrSelected && activeChannel == SpeakerChannel.FRONT_SIDE
                     drawSpeakerDot(
                         Offset(barLeft - 14.dp.toPx(), barTop + barH * 0.5f),
                         if (sideActive) activeColor else dimColor,
@@ -267,7 +301,7 @@ fun SpeakerMapCard(
                 }
 
                 // (6) Subwoofer (esquerda)
-                val subActive = activeChannel == SpeakerChannel.SUBWOOFER
+                val subActive = !frontLrSelected && activeChannel == SpeakerChannel.SUBWOOFER
                 val subW = 24.dp.toPx()
                 val subH = 34.dp.toPx()
                 val subCenter = Offset(w * 0.13f, h * 0.44f)
@@ -308,7 +342,7 @@ fun SpeakerMapCard(
 
                         // (7) Atmos superior traseiro
                         if (hasRearTop) {
-                            val rtActive = activeChannel == SpeakerChannel.REAR_TOP
+                            val rtActive = !frontLrSelected && activeChannel == SpeakerChannel.REAR_TOP
                             drawSpeakerDot(
                                 Offset(rx, rearY - 16.dp.toPx()),
                                 if (rtActive) activeColor else dimColor,
@@ -317,7 +351,7 @@ fun SpeakerMapCard(
                         }
 
                         // (8) Traseiro frontal (voltado para o ouvinte)
-                        val rearActive = activeChannel == SpeakerChannel.REAR
+                        val rearActive = !frontLrSelected && activeChannel == SpeakerChannel.REAR
                         val innerOffset = if (isLeft) 16.dp.toPx() else -16.dp.toPx()
                         drawSpeakerDot(
                             Offset(rx + innerOffset, rearY),
@@ -327,7 +361,7 @@ fun SpeakerMapCard(
 
                         // (9) Lateral traseiro (voltado para fora)
                         if (hasRearSide) {
-                            val rsActive = activeChannel == SpeakerChannel.REAR_SIDE
+                            val rsActive = !frontLrSelected && activeChannel == SpeakerChannel.REAR_SIDE
                             val outerOffset = if (isLeft) -16.dp.toPx() else 16.dp.toPx()
                             drawSpeakerDot(
                                 Offset(rx + outerOffset, rearY),
@@ -343,7 +377,11 @@ fun SpeakerMapCard(
             Text(
                 text = activeDescription,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (activeChannel != null) AccentPeriwinkle else TextSecondary
+                color = when {
+                    frontLrSelected -> Color(0xFF38BDF8)
+                    activeChannel != null -> AccentPeriwinkle
+                    else -> TextSecondary
+                }
             )
         }
     }

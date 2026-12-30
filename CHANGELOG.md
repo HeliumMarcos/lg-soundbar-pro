@@ -4,6 +4,13 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.8.2] - 2026-12-30 — Frontais E/D (①) Visíveis e Clicáveis no Mapa Acústico
+
+### Melhorado
+- **Mapa Acústico (`SpeakerMapCard.kt`)**: os canais **① Frontais E/D (Left & Right front-firing)** agora possuem destaque azul-ciano suave na barra e são clicáveis, informando claramente que atuam como referência fixa `0 dB` controlada pelo Volume geral (a LG não expõe slider de trim separado para Front L/R no firmware).
+
+---
+
 ## [0.8.1] - 2026-12-30 — Renomeação do Repositório (`lg-soundbar-pro`) e README Bilíngue (EN / pt-BR)
 
 ### Alterado
