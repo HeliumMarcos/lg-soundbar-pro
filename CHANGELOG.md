@@ -4,6 +4,18 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.6.0] - 2026-12-30 — Inversão das Abas (Alto-falantes + Tom lado a lado / Saída de Som separada)
+
+### Alterado
+- **Inversão de menus solicitada**:
+  - **Config. Som (`SoundSettingsTab.kt`)**: agora agrupa lado a lado as 2 sub-abas de sliders — **`Nível do alto-falante`** e **`Configurações de tom`**.
+  - **Saída de som (`SoundOutputTab.kt`)**: movida para a 3ª aba da barra inferior com `DRC`, `Neural:X`, `Dialog Control`, `Auto Volume`, `AV Sync`, `Som Surround` e `Auto Power`.
+
+### Removido
+- `ToneSettingsTab.kt` (integrado como sub-aba em `SoundSettingsTab.kt`).
+
+---
+
 ## [0.5.0] - 2026-12-30 — Menus Separados (Config. Som / Config. Tom), Correções de UI e Room Calibration
 
 ### Alterado

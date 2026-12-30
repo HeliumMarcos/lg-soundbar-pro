@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -113,8 +113,8 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
-                    label = { Text("Config. Tom") }
+                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                    label = { Text("Saída de som") }
                 )
             }
         }
@@ -143,6 +143,12 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     state = state,
                     onSpeakerLevelChange = viewModel::setSpeakerLevel,
                     onResetSpeakers = viewModel::resetSpeakerLevels,
+                    onToneChange = viewModel::setTone,
+                    onResetTone = viewModel::resetTone
+                )
+
+                2 -> SoundOutputTab(
+                    state = state,
                     onDrcChange = viewModel::setDrc,
                     onNeuralXChange = viewModel::setNeuralX,
                     onDialogControlChange = viewModel::setDialogControl,
@@ -150,12 +156,6 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     onAvSyncChange = viewModel::setAvSync,
                     onSurroundChange = viewModel::setSurroundSound,
                     onAutoPowerChange = viewModel::setAutoPower
-                )
-
-                2 -> ToneSettingsTab(
-                    state = state,
-                    onToneChange = viewModel::setTone,
-                    onResetTone = viewModel::resetTone
                 )
             }
         }
