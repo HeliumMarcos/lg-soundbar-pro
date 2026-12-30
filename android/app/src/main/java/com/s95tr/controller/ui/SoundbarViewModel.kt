@@ -82,6 +82,16 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
     fun setSurroundSound(enabled: Boolean) = viewModelScope.launch { client.setSurroundSound(enabled) }
     fun setAutoPower(enabled: Boolean) = viewModelScope.launch { client.setAutoPower(enabled) }
 
+    fun resetSpeakerLevels() = viewModelScope.launch {
+        _activePresetId.value = null
+        client.resetSpeakerLevelsToZero()
+    }
+
+    fun resetTone() = viewModelScope.launch {
+        _activePresetId.value = null
+        client.resetToneToZero()
+    }
+
     fun resetAllLevels() = viewModelScope.launch {
         _activePresetId.value = null
         client.resetAllLevelsToZero()

@@ -237,26 +237,25 @@ class TemescalClient(
         sendSet("SETTING_VIEW_INFO", JSONObject().put("b_auto_power", enabled))
     }
 
-    suspend fun resetAllLevelsToZero() {
-        setSpeakerLevel("i_woofer_level", 0, WOOFER_MIN)
-        delay(35)
-        setSpeakerLevel("i_center_level", 0)
-        delay(35)
-        setSpeakerLevel("i_top_level", 0)
-        delay(35)
-        setSpeakerLevel("i_side_level", 0)
-        delay(35)
-        setSpeakerLevel("i_rear_level", 0)
-        delay(35)
-        setSpeakerLevel("i_rear_top_level", 0)
-        delay(35)
-        setSpeakerLevel("i_rear_side_level", 0)
-        delay(35)
+    suspend fun resetSpeakerLevelsToZero() {
+        val channels = _state.value.supportedChannels
+        channels.forEach { ch ->
+            setSpeakerLevel(ch.key, 0, ch.minDb)
+            delay(35)
+        }
+    }
+
+    suspend fun resetToneToZero() {
         setTone("i_treble", 0)
         delay(35)
         setTone("i_middle", 0)
         delay(35)
         setTone("i_bass", 0)
+    }
+
+    suspend fun resetAllLevelsToZero() {
+        resetSpeakerLevelsToZero()
+        resetToneToZero()
     }
 
     suspend fun applyPreset(preset: SoundPreset) {
@@ -369,6 +368,7 @@ class TemescalClient(
                     isMuted = data.optBoolean("b_mute", current.isMuted),
                     isPoweredOn = data.optBoolean("b_powerstatus", current.isPoweredOn),
                     wowConnected = data.optBoolean("b_wow_connect", current.wowConnected),
+                    calibrationStatus = data.optInt("i_calibration_status", current.calibrationStatus),
                     activeAudioFormat = data.optString("s_audio_source", current.activeAudioFormat)
                         .trim()
                         .ifEmpty { current.activeAudioFormat },
@@ -425,6 +425,7 @@ class TemescalClient(
 
                     current.copy(
                         nightMode = data.optBoolean("b_night_time", current.nightMode),
+                        calibrationStatus = data.optInt("i_calibration_status", current.calibrationStatus),
                         soundEffect = if (data.has("i_curr_eq")) {
                             SoundEffect.fromId(data.optInt("i_curr_eq"))
                         } else current.soundEffect,

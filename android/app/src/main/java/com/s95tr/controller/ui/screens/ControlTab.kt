@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
@@ -32,13 +33,15 @@ import androidx.compose.material.icons.rounded.Cable
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Input
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SettingsInputComponent
 import androidx.compose.material.icons.rounded.SettingsInputHdmi
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +100,7 @@ fun ControlTab(
     onPresetApply: (SoundPreset) -> Unit
 ) {
     var showSoundEffectsSheet by remember { mutableStateOf(false) }
+    var showCalibrationDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -142,32 +146,17 @@ fun ControlTab(
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(
-                                    color = AccentIndigo.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = state.activeAudioFormat.ifBlank { "PCM" },
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = AccentPeriwinkle
-                                    )
-                                }
-                                if (state.modelName.isNotBlank()) {
-                                    Surface(
-                                        color = SurfaceCardElevated,
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) {
-                                        Text(
-                                            text = "Modelo ${state.modelName}",
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = TextSecondary
-                                        )
-                                    }
-                                }
+                            Surface(
+                                color = AccentIndigo.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = state.activeAudioFormat.ifBlank { "PCM" },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AccentPeriwinkle
+                                )
                             }
                         }
 
@@ -285,7 +274,7 @@ fun ControlTab(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                Icons.Rounded.Input,
+                                Icons.AutoMirrored.Rounded.Input,
                                 contentDescription = null,
                                 tint = AccentPeriwinkle,
                                 modifier = Modifier.size(18.dp)
@@ -438,6 +427,92 @@ fun ControlTab(
                 }
             }
         }
+
+        // 6. Room Calibration (Status ao vivo)
+        item {
+            val calibLabel = when (state.calibrationStatus) {
+                3 -> "Calibrada"
+                1, 2 -> "Em andamento"
+                else -> "Não calibrada"
+            }
+            Card(
+                onClick = { showCalibrationDialog = true },
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            Icons.Rounded.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = AccentPeriwinkle,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "Room Calibration",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                "Otimiza o som para se adequar ao espaço.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                    Surface(
+                        color = if (state.calibrationStatus == 3) StatusGreen.copy(alpha = 0.18f) else SurfaceCardElevated,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = calibLabel,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (state.calibrationStatus == 3) StatusGreen else TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCalibrationDialog) {
+        AlertDialog(
+            onDismissRequest = { showCalibrationDialog = false },
+            containerColor = SurfaceCard,
+            title = { Text("AI Room Calibration", color = TextPrimary) },
+            text = {
+                Text(
+                    "Status reportado pela soundbar: ${
+                        when (state.calibrationStatus) {
+                            3 -> "Calibrada e ativa (código 3)."
+                            1, 2 -> "Calibração em andamento (código ${state.calibrationStatus})."
+                            else -> "Não calibrada (código ${state.calibrationStatus})."
+                        }
+                    }\n\nO disparo remoto do teste acústico via porta 9741 será habilitado assim que capturarmos o comando exato de início na soundbar.",
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showCalibrationDialog = false }) {
+                    Text("Entendi")
+                }
+            }
+        )
     }
 
     if (showSoundEffectsSheet) {

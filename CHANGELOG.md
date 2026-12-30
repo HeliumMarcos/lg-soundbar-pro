@@ -4,6 +4,22 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.5.0] - 2026-12-30 — Menus Separados (Config. Som / Config. Tom), Correções de UI e Room Calibration
+
+### Alterado
+- **Menus separados na barra inferior**:
+  - **Controle**: Efeito Sonoro, Codec, Power, Volume, Funções (botões circulares), Presets 1 Toque, Modo Noturno e card de **Room Calibration**.
+  - **Config. Som (`SoundSettingsTab.kt`)**: menu unificado com 2 sub-abas no topo (*Nível do alto-falante* + *Saída de som*), replicando a organização do LG ThinQ com respostas instantâneas.
+  - **Config. Tom (`ToneSettingsTab.kt`)**: menu dedicado para *Agudos*, *Médio* e *Grave* (`-6..+6 dB`) com botão **Zerar EQ**.
+- **Remoção de modelo duplicado**: o nome/modelo detectado da soundbar aparece apenas uma vez no cabeçalho superior (acima do IP/latência), removendo o badge redundante no card de Efeito Sonoro e o texto confuso `(7 canais)` do Mixer.
+- **Correção de layout do botão `Zerar 0 dB`**: corrigida a quebra vertical de texto (`Z/er/ar/0/d/B`) usando `Modifier.weight(1f)` no título e `maxLines = 1, softWrap = false` no botão.
+- **Room Calibration (`i_calibration_status`)**: adicionado card no dashboard exibindo o status em tempo real reportado pela soundbar (`Calibrada`, `Em andamento`, `Não calibrada`).
+
+### Removido
+- `MixerTab.kt` e `AdvancedTab.kt` (substituídos por `SoundSettingsTab.kt` e `ToneSettingsTab.kt`).
+
+---
+
 ## [0.4.0] - 2026-12-30 — Suporte Universal LG Soundbar + Novo Visual de Funções
 
 ### Alterado

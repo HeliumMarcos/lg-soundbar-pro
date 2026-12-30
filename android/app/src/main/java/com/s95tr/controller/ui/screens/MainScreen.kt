@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -108,13 +108,13 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-                    label = { Text("Mixer") }
+                    label = { Text("Config. Som") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                    label = { Text("Avançado") }
+                    icon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
+                    label = { Text("Config. Tom") }
                 )
             }
         }
@@ -139,15 +139,10 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     onPresetApply = viewModel::applyPreset
                 )
 
-                1 -> MixerTab(
+                1 -> SoundSettingsTab(
                     state = state,
                     onSpeakerLevelChange = viewModel::setSpeakerLevel,
-                    onToneChange = viewModel::setTone,
-                    onResetAll = viewModel::resetAllLevels
-                )
-
-                2 -> AdvancedTab(
-                    state = state,
+                    onResetSpeakers = viewModel::resetSpeakerLevels,
                     onDrcChange = viewModel::setDrc,
                     onNeuralXChange = viewModel::setNeuralX,
                     onDialogControlChange = viewModel::setDialogControl,
@@ -155,6 +150,12 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     onAvSyncChange = viewModel::setAvSync,
                     onSurroundChange = viewModel::setSurroundSound,
                     onAutoPowerChange = viewModel::setAutoPower
+                )
+
+                2 -> ToneSettingsTab(
+                    state = state,
+                    onToneChange = viewModel::setTone,
+                    onResetTone = viewModel::resetTone
                 )
             }
         }

@@ -134,6 +134,7 @@ data class SoundbarState(
     val supportedChannels: List<SpeakerChannel> = SpeakerChannel.entries,
     val nightMode: Boolean = false,
     val wowConnected: Boolean = false,
+    val calibrationStatus: Int = 0,
     val speakerLevels: SpeakerLevels = SpeakerLevels(),
     val tone: ToneSettings = ToneSettings(),
     val soundOutput: SoundOutputSettings = SoundOutputSettings()
