@@ -4,6 +4,27 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.2.0] - 2026-12-30 — Fase 1: Validação ao Vivo do Protocolo Local Temescal (TCP 9741)
+
+### Descoberto & Validado (LG S95TR em `192.168.31.95`)
+- **Porta TCP `9741` (Temescal) confirmada ABERTA** com latência de `~41 ms` — dispensando nuvem/PAT para controle local!
+- **100% dos controles das 7 telas do LG ThinQ mapeados localmente** via `SPK_LIST_VIEW_INFO`, `EQ_VIEW_INFO`, `FUNC_VIEW_INFO` e `SETTING_VIEW_INFO`:
+  - Volume (`i_vol`), Mudo (`b_mute`), Power (`b_powerstatus`), Codec em tempo real (`s_audio_source`).
+  - Todos os 8 Efeitos Sonoros (`ai_eq_list`: `19, 0, 7, 26, 21, 6, 22, 14`).
+  - Todos os **7 canais de alto-falante** (`i_woofer_level`, `i_center_level`, `i_top_level`, `i_side_level`, `i_rear_level`, `i_rear_top_level`, `i_rear_side_level`).
+  - Todos os 6 controles de Saída de Som (`b_drc`, `b_neuralx`, `b_enable_dialog`/`i_dialog_level`, `b_auto_vol`, `i_av_sync`, `b_rear`) e Modo Noturno (`b_night_time`).
+  - EQ de 3 bandas (`i_treble`, `i_middle`, `i_bass`).
+- **Descoberta crítica de offset numérico**: a S95TR codifica todos os sliders com valores negativos como **inteiros base 0** (`valor_bruto = dB - min`): Subwoofer `0 dB = 15`, demais canais e EQ `0 dB = 6`.
+
+### Adicionado
+- `tools/probe/temescal_inspect.py`: inspetor somente-leitura AES-256-CBC para TCP `9741`.
+- Proteção no `.gitignore` para não versionar arquivos `docs/captures/*.json` (evitando vazar MAC/UUID/IP local).
+
+### Modificado
+- `docs/02-analise-protocolos.md`: atualizado com o mapa completo e verificado de campos JSON da S95TR.
+
+---
+
 ## [0.1.0] - 2026-12-30 — Fase 0: Repositório, Engenharia Reversa de UI e Sonda de Descoberta
 
 ### Adicionado

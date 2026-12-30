@@ -4,10 +4,10 @@
 secrets.properties
 local.properties
 
-# Capturas sensíveis (tokens / tráfego privado)
+# Capturas sensíveis (tokens / tráfego privado / MAC / UUID)
 docs/captures/*.pcap
 docs/captures/*.pcapng
-docs/captures/*token*.json
+docs/captures/*.json
 
 # Python
 __pycache__/

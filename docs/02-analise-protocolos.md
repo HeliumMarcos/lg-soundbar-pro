@@ -1,77 +1,107 @@
-# 02 — Análise de Protocolos & Estratégia de Engenharia Reversa
+# 02 — Análise de Protocolos & Descobertas da Engenharia Reversa (S95TR)
 
-Para controlar a **LG S95TR** a partir do nosso APK Android, precisamos primeiro descobrir **qual canal de comunicação real** a soundbar aceita. Modelos LG mais novos integrados ao ThinQ podem suportar um ou mais dos 3 caminhos abaixo.
-
----
-
-## Os 3 Caminhos Técnicos Possíveis
-
-### Caminho A — Protocolo Local Temescal (TCP Porta `9741`)
-- **Referências Open Source**: `google/python-temescal`, `msloth/lgsb.js`, integração `lg_soundbar` do Home Assistant.
-- **Como funciona**:
-  - Socket TCP persistente direto para `<IP_DA_S95TR>:9741` na rede local (`L1_IoT`).
-  - Payloads JSON encapsulados com cabeçalho binário (byte `0x10` + tamanho de 4 bytes big-endian) e criptografados com **AES-256-CBC** usando chave/IV estáticos conhecidos da comunidade.
-  - Mensagens típicas:
-    - `SPK_LIST_VIEW_INFO` (status geral, volume, mudo, conexão)
-    - `FUNC_VIEW_INFO` (entrada/função ativa)
-    - `EQ_VIEW_INFO` (efeito sonoro, bass/mid/treble)
-    - `SETTING_VIEW_INFO` (modo noturno, DRC, Neural:X, AV Sync, Auto Volume, Surround, níveis de alto-falantes)
-    - `PLAY_INFO` (codec/formato de áudio)
-- **Prós**: Latência `< 50 ms`, 100% offline, sem conta/token LG, sem risco de expiração de sessão.
-- **Risco na S95TR**: Modelos da linha 2023/2024+ migrados exclusivamente para o ecossistema ThinQ frequentemente **fecham a porta `9741`** ou limitam comandos locais. Precisamos testar primeiro!
+> **RESULTADO DA FASE 1 (VALIDADO AO VIVO EM `192.168.31.95:9741`)**:
+> A **LG S95TR** mantém a porta **TCP `9741` (Protocolo Local Temescal)** **100% ABERTA e FUNCIONAL** na rede local (`~41 ms`), expondo **todos os controles vistos nos 7 prints do LG ThinQ** — sem precisar de nuvem, conta LG, internet ou token PAT!
 
 ---
 
-### Caminho B — API Oficial LG ThinQ Connect (REST + MQTT)
-- **Referências Open Source**: `thinq-connect/pythinqconnect`, `thinqconnect-mcp`.
-- **Como funciona**:
-  - Autenticação via **PAT (Personal Access Token)** gerado no [Portal LG Smart Solution Developer](https://smartsolution.developer.lge.com/).
-  - Endpoints REST principais:
-    - `GET /devices` — lista dispositivos vinculados à conta LG.
-    - `GET /devices/{deviceId}/profile` — retorna o **Device Profile JSON** dinâmico com todos os comandos, enums e faixas aceitos pelo modelo exato.
-    - `GET /devices/{deviceId}/state` — retorna o estado atual.
-    - `POST /devices/{deviceId}/control` — envia comandos JSON.
-  - Eventos em tempo real via MQTT (AWS IoT Core).
-- **Prós**: Oficial, documentada, funciona no Wi-Fi e no 4G, não quebra com updates do app.
-- **Risco na S95TR**: Nem todos os dispositivos de áudio/soundbars expõem **100% dos controles avançados** (como os 7 níveis individuais de alto-falantes ou AV Sync) na API pública ThinQ Connect — alguns expõem apenas volume/power/input ou não aparecem na lista de tipos suportados. Testaremos isso diretamente na Fase 1.
+## 1. Portas Abertas Confirmadas na LG S95TR
+
+| Porta TCP | Serviço | Status | Latência |
+| :---: | :--- | :---: | :---: |
+| **`9741`** | **LG Temescal (Protocolo Local Soundbar)** | **ABERTA** | `41.1 ms` |
+| `8008` | Google Cast HTTP (`eureka_info`) | ABERTA | `12.7 ms` |
+| `8009` | Google Cast TLS | ABERTA | `8.4 ms` |
+| `7000` | AirPlay / RTSP | ABERTA | `5.6 ms` |
+| `8443` | HTTPS Alt | ABERTA | `2.6 ms` |
 
 ---
 
-### Caminho C — Protocolo Interno ThinQ2 (Engenharia Reversa do App v5.2.18330)
-- **Referências Open Source**: `ollo69/ha-smartthinq-sensors`, `anszom/rethink`, `3735943886/rusthinq`.
-- **Como funciona**:
-  - É exatamente o protocolo que o app **LG ThinQ v5.2.18330** (dos seus prints) utiliza para conversar com a S95TR — via gateway REST/MQTT da LG ThinQ2 (ou ponte local descoberta via mDNS).
-  - Contém **com certeza absoluta** todos os controles visíveis nos 7 prints (os 7 sliders de alto-falante, DRC, Neural:X, Dialog Control, AV Sync, Surround, EQ de 3 bandas, Modo Noturno e codec ativo).
-- **Como investigar caso os Caminhos A e B sejam insuficientes**:
-  1. **Análise estática do modelo JSON** (inspecionando o esquema/payloads de `DEVICE_SOUNDBAR` / `S95TR` já mapeados pela comunidade ou extraídos do próprio aparelho via API de conta).
-  2. **Captura de tráfego em ambiente controlado** (no seu próprio celular/rede de testes) para mapear o JSON exato enviado ao mover cada slider (ex.: mover Subwoofer de `0` para `+1` e registrar a chave JSON exata).
+## 2. Especificação do Protocolo Local Temescal (Validado na S95TR)
+
+- **Transporte**: Socket TCP para `<IP>:9741`.
+- **Enquadramento (Framing)**:
+  - `1 byte`: `0x10` (marcador de início)
+  - `4 bytes`: tamanho do payload criptografado em big-endian (`uint32`)
+  - `N bytes`: JSON UTF-8 com padding PKCS7 criptografado em **AES-256-CBC** (chave/IV públicos do `google/python-temescal`).
+- **Formato de Leitura (`get`)**: `{"cmd":"get","msg":"<VIEW_NAME>"}`
+- **Formato de Escrita (`set`)**: `{"cmd":"set","msg":"<VIEW_NAME>","data":{...}}`
+- **Resposta da S95TR**: `{"msg":"<VIEW_NAME>","cmd":"notibyget","data":{...},"result":"ok"}`
 
 ---
 
-## Matriz de Decisão da Fase 1
+## 3. Mapa Completo de Campos JSON Descobertos na LG S95TR
 
-Vamos executar a sondagem na ordem de menor atrito e melhor performance:
+### A. `SPK_LIST_VIEW_INFO` (Dashboard, Volume, Power e Codec Ativo)
+| Campo JSON | Tipo | Valor Observado | Significado na UI |
+| :--- | :--- | :--- | :--- |
+| `i_vol` | `int` | `18` (`0..100`) | Volume atual |
+| `b_mute` | `bool` | `false` | Mudo |
+| `b_powerstatus` | `bool` | `true` | Ligada / Standby |
+| `i_curr_func` | `int` | `20` | Entrada ativa (`20` = HDMI eARC/ARC) |
+| `s_audio_source` | `string` | `" PCM "` | Codec ativo em tempo real (`DOLBY AUDIO`, `PCM`, etc.) |
+| `s_user_name` | `string` | `"LG S95TR Soundbar"` | Apelido do dispositivo |
+| `b_wow_connect` | `bool` | `false` | Conexão LG WOWCAST |
+| `i_calibration_status` | `int` | `3` | Status da Room Calibration |
 
-```mermaid
-flowchart TD
-    A["Iniciar Sonda na S95TR (tools/probe/s95tr_probe.py)"] --> B{"Porta TCP 9741 aberta na LAN?"}
-    B -- Sim --> C["Testar handshake Temescal AES-256-CBC"]
-    C --> D{"Expõe os 7 canais + EQ + Saída?"}
-    D -- Sim --> E["Transporte Primário: Local TCP 9741 (<50ms)"]
-    D -- Parcial --> F["Modo Híbrido: Local 9741 + ThinQ API"]
-    B -- Não --> G{"ThinQ Connect PAT lista a S95TR?"}
-    G -- Sim --> H["Salvar Device Profile JSON em docs/captures/"]
-    H --> I{"Expõe todos os controles?"}
-    I -- Sim --> J["Transporte Primário: ThinQ Connect Oficial"]
-    I -- Parcial --> K["Mapear comandos extras via protocolo ThinQ2"]
-    G -- Não --> K
-```
+### B. `EQ_VIEW_INFO` (Efeitos Sonoros + Configurações de Tom)
+> **DESCOBERTA CRÍTICA DE OFFSET**: Os campos de ganho (`i_bass`, `i_middle`, `i_treble`) usam **índice base 0**!
+> Fórmula: `valor_dB = valor_bruto + min` (e ao enviar: `valor_bruto = valor_dB - min`).
+> Exemplo: com `min = -6` e `max = +6`, **`0 dB` corresponde ao valor bruto `6`**.
+
+| Campo JSON | Tipo | Faixa Bruta | Faixa em dB | Significado |
+| :--- | :--- | :---: | :---: | :--- |
+| `i_curr_eq` | `int` | Enum (`ai_eq_list`) | — | Efeito sonoro ativo (`7` = Cinema) |
+| `i_treble` | `int` | `0..12` | `-6..+6 dB` | Agudos |
+| `i_middle` | `int` | `0..12` | `-6..+6 dB` | Médio |
+| `i_bass` | `int` | `0..12` | `-6..+6 dB` | Grave |
+
+#### Tabela de Efeitos Sonoros (`ai_eq_list` da S95TR)
+| ID (`i_curr_eq`) | Nome no LG ThinQ |
+| :---: | :--- |
+| `19` | `AI Sound Pro` |
+| `0` | `Standard` |
+| `7` | `Cinema` *(validado ao vivo)* |
+| `26` | `Clear Voice Pro` |
+| `21` | `Sports` |
+| `6` | `Music` |
+| `22` | `Game` |
+| `14` | `Bass Blast` |
+
+### C. `SETTING_VIEW_INFO` (Os 7 Canais de Alto-falante + Saída de Som + Modo Noturno)
+> **MESMA REGRA DE OFFSET**: Todos os 7 canais usam **índice base 0** (`valor_bruto = valor_dB - min`).
+> - Para o Subwoofer (`-15..+6 dB`): **`0 dB` = `15`** (`-15 dB` = `0`, `+6 dB` = `21`).
+> - Para os outros 6 canais (`-6..+6 dB`): **`0 dB` = `6`** (`-6 dB` = `0`, `+6 dB` = `12`).
+
+| Campo JSON | Tipo | Faixa Bruta | Faixa Real | Controle na UI |
+| :--- | :--- | :---: | :---: | :--- |
+| `i_woofer_level` | `int` | `0..21` | `-15..+6 dB` | Nível do subwoofer |
+| `i_center_level` | `int` | `0..12` | `-6..+6 dB` | Nível do alto-falante central |
+| `i_top_level` | `int` | `0..12` | `-6..+6 dB` | Nível do alto-falante superior |
+| `i_side_level` | `int` | `0..12` | `-6..+6 dB` | Nível de alto-falante lateral |
+| `i_rear_level` | `int` | `0..12` | `-6..+6 dB` | Nível do alto-falante traseiro |
+| `i_rear_top_level` | `int` | `0..12` | `-6..+6 dB` | Nível do alto-falante superior traseiro |
+| `i_rear_side_level` | `int` | `0..12` | `-6..+6 dB` | Nível do alto-falante lateral traseiro |
+| `b_night_time` | `bool` | `true`/`false` | ON/OFF | Modo noturno |
+| `b_drc` | `bool` | `true`/`false` | ON/OFF | Dynamic Range Control (DRC) |
+| `b_neuralx` | `bool` | `true`/`false` | ON/OFF | Neural:X |
+| `b_enable_dialog` | `bool` | `true`/`false` | Read-only | Indica se Dialog Control está disponível (DTS:X) |
+| `i_dialog_level` | `int` | `0..6` | `0..6` | Dialog Control |
+| `b_auto_vol` | `bool` | `true`/`false` | ON/OFF | Ativação/Desativação automática do volume |
+| `i_av_sync` | `int` | `0..300` | `0..300 ms` | AV Sync |
+| `b_rear` | `bool` | `true`/`false` | ON/OFF | Configuração do som surround |
+| `b_auto_power` | `bool` | `true`/`false` | ON/OFF | Auto Power (em Outros ajustes) |
+| `i_back_light` | `int` | `0..2` | — | Brilho do display frontal |
+| `i_wow_mode` | `int` | `0..N` | — | Modo LG WOWCAST |
+
+### D. `FUNC_VIEW_INFO` (Entradas / Funções)
+- `ai_func_list`: `[15, 1, 0, 6, 19]` → `Optical/HDMI ARC (15)`, `Bluetooth (1)`, `Wi-Fi (0)`, `HDMI (6)`, `USB (19)`.
 
 ---
 
-## Próximos Passos de Validação (Fase 1)
+## 4. Decisão Arquitetural Confirmada
 
-1. Descobrir o **IP local da S95TR** na rede `L1_IoT` (pelo roteador ou pelo menu *Configurações → Informação de dispositivo* no LG ThinQ).
-2. Rodar `python tools/probe/s95tr_probe.py --ip <IP_DA_S95TR>` para mapear portas TCP abertas (`9741`, `8008`, `8009`, `8080`, `8443`, `554`, `7000`, `49152` etc.) e serviços SSDP/UPnP.
-3. Opcionalmente, gerar um PAT no portal LG Smart Solution e rodar `python tools/probe/s95tr_probe.py --thinq-pat <SEU_PAT> --country BR` para salvar o `Device Profile` em `docs/captures/`.
-4. Registrar os resultados reais neste documento e no `CHANGELOG.md` antes de iniciar o código Kotlin do protocolo.
+Com a porta **TCP `9741`** aberta e expondo **100% dos controles**, o transporte primário do nosso APK Android será **100% Local (Temescal TCP 9741)**:
+- **Zero dependência de nuvem, login LG ou PAT**.
+- **Latência média ~40 ms** (praticamente instantâneo ao arrastar sliders).
+- A API oficial **ThinQ Connect (PAT)** fica como **opcional/futura** apenas se você quiser controlar a soundbar fora de casa (via 4G).
