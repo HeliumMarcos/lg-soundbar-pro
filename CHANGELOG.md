@@ -4,6 +4,18 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.7.0] - 2026-12-30 — Mapa Acústico Interativo, Presets Personalizados e Auto-Scan Wi-Fi
+
+### Adicionado
+- **Mapa Acústico Interativo (`ui/components/SpeakerMapCard.kt`)**: diagrama top-down no topo de *Nível do alto-falante* que destaca os drivers correspondentes em tempo real ao tocar ou arrastar cada slider, distinguindo corretamente:
+  - `② Central` + `④ Central superior` (up-firing de voz, em destaque âmbar) vs. `③ Superiores E/D` (Atmos teto frontal)
+  - `⑤ Laterais E/D` (surround lateral na barra), `⑥ Subwoofer`, `⑦ Superiores traseiros (Atmos)`, `⑧ Traseiros frontais` e `⑨ Laterais traseiros`.
+  - Adapta-se automaticamente aos canais reportados por cada modelo LG.
+- **Presets Personalizados (`SoundbarRepository.kt` + `ControlTab.kt`)**: botão **"+ Salvar atual"** para salvar combinações próprias (Efeito Sonoro, Modo Noturno, DRC, Auto Volume, Surround, todos os níveis de alto-falantes e EQ) localmente em JSON, com exclusão rápida no card.
+- **Descoberta Automática na Rede Wi-Fi (`protocol/SoundbarScanner.kt`)**: scanner paralelo na sub-rede `/24` (porta TCP `9741`) acessível no diálogo de conexão (**"Procurar soundbars no Wi-Fi"**), permitindo conectar sem digitar o IP manualmente.
+
+---
+
 ## [0.6.0] - 2026-12-30 — Inversão das Abas (Alto-falantes + Tom lado a lado / Saída de Som separada)
 
 ### Alterado

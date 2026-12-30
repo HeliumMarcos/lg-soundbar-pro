@@ -5,15 +5,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.s95tr.controller.data.SoundbarRepository
 import com.s95tr.controller.model.ConnectionStatus
-import com.s95tr.controller.model.FactoryPresets
+import com.s95tr.controller.model.DiscoveredSoundbar
 import com.s95tr.controller.model.InputSource
 import com.s95tr.controller.model.SoundEffect
 import com.s95tr.controller.model.SoundPreset
 import com.s95tr.controller.model.SoundbarState
+import com.s95tr.controller.protocol.SoundbarScanner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 class SoundbarViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = SoundbarRepository(application, viewModelScope)
@@ -21,6 +23,7 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
 
     val state: StateFlow<SoundbarState> = client.state
     val connectionStatus: StateFlow<ConnectionStatus> = client.connectionStatus
+    val presets: StateFlow<List<SoundPreset>> = repository.presets
 
     private val _currentIp = MutableStateFlow(repository.savedIp)
     val currentIp: StateFlow<String> = _currentIp.asStateFlow()
@@ -28,7 +31,11 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
     private val _activePresetId = MutableStateFlow<String?>(null)
     val activePresetId: StateFlow<String?> = _activePresetId.asStateFlow()
 
-    val presets: List<SoundPreset> = FactoryPresets.defaults
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _discoveredSoundbars = MutableStateFlow<List<DiscoveredSoundbar>>(emptyList())
+    val discoveredSoundbars: StateFlow<List<DiscoveredSoundbar>> = _discoveredSoundbars.asStateFlow()
 
     init {
         repository.connectSaved()
@@ -44,6 +51,17 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
 
     fun reconnect() {
         repository.connectTo(_currentIp.value)
+    }
+
+    fun scanNetwork() = viewModelScope.launch {
+        if (_isScanning.value) return@launch
+        _isScanning.value = true
+        _discoveredSoundbars.value = emptyList()
+        try {
+            _discoveredSoundbars.value = SoundbarScanner.scanLocalNetwork()
+        } finally {
+            _isScanning.value = false
+        }
     }
 
     fun refresh() = viewModelScope.launch { client.refreshAll() }
@@ -92,14 +110,36 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
         client.resetToneToZero()
     }
 
-    fun resetAllLevels() = viewModelScope.launch {
-        _activePresetId.value = null
-        client.resetAllLevelsToZero()
-    }
-
     fun applyPreset(preset: SoundPreset) = viewModelScope.launch {
         _activePresetId.value = preset.id
         client.applyPreset(preset)
+    }
+
+    fun saveCurrentAsPreset(name: String) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return
+        val s = state.value
+        val subText = "${s.soundEffect.label} • Sub ${s.speakerLevels.subwoofer}dB • Cent ${s.speakerLevels.center}dB"
+        val preset = SoundPreset(
+            id = "custom_${UUID.randomUUID().toString().take(8)}",
+            name = cleanName,
+            subtitle = subText,
+            soundEffect = s.soundEffect,
+            nightMode = s.nightMode,
+            drc = s.soundOutput.drc,
+            autoVolume = s.soundOutput.autoVolume,
+            surroundSound = s.soundOutput.surroundSound,
+            speakerLevels = s.speakerLevels,
+            tone = s.tone,
+            isCustom = true
+        )
+        repository.saveCustomPreset(preset)
+        _activePresetId.value = preset.id
+    }
+
+    fun deleteCustomPreset(id: String) {
+        if (_activePresetId.value == id) _activePresetId.value = null
+        repository.deleteCustomPreset(id)
     }
 
     override fun onCleared() {

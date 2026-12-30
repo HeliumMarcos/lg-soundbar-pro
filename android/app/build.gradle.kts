@@ -11,8 +11,8 @@ android {
         applicationId = "com.s95tr.controller"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.6.0"
+        versionCode = 5
+        versionName = "0.7.0"
     }
 
     buildTypes {

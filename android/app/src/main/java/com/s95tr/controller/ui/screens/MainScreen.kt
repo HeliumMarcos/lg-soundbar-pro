@@ -16,12 +16,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +65,10 @@ fun MainScreen(viewModel: SoundbarViewModel) {
     val state by viewModel.state.collectAsState()
     val status by viewModel.connectionStatus.collectAsState()
     val currentIp by viewModel.currentIp.collectAsState()
+    val presets by viewModel.presets.collectAsState()
     val activePresetId by viewModel.activePresetId.collectAsState()
+    val isScanning by viewModel.isScanning.collectAsState()
+    val discovered by viewModel.discoveredSoundbars.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showIpDialog by remember { mutableStateOf(false) }
@@ -127,7 +133,7 @@ fun MainScreen(viewModel: SoundbarViewModel) {
             when (selectedTab) {
                 0 -> ControlTab(
                     state = state,
-                    presets = viewModel.presets,
+                    presets = presets,
                     activePresetId = activePresetId,
                     onPowerToggle = viewModel::togglePower,
                     onVolumeChange = viewModel::setVolume,
@@ -136,7 +142,9 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     onInputSelected = viewModel::setInput,
                     onSoundEffectSelected = viewModel::setSoundEffect,
                     onNightModeToggle = viewModel::setNightMode,
-                    onPresetApply = viewModel::applyPreset
+                    onPresetApply = viewModel::applyPreset,
+                    onSaveCustomPreset = viewModel::saveCurrentAsPreset,
+                    onDeleteCustomPreset = viewModel::deleteCustomPreset
                 )
 
                 1 -> SoundSettingsTab(
@@ -168,9 +176,9 @@ fun MainScreen(viewModel: SoundbarViewModel) {
             containerColor = SurfaceCard,
             title = { Text("Conexão Local (TCP 9741)", color = TextPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Informe o IP local da sua Soundbar LG na mesma rede Wi-Fi.",
+                        "Informe o IP local ou busque automaticamente na rede Wi-Fi.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -180,6 +188,59 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                         label = { Text("IP da Soundbar") },
                         singleLine = true
                     )
+                    FilledTonalButton(
+                        onClick = { viewModel.scanNetwork() },
+                        enabled = !isScanning
+                    ) {
+                        if (isScanning) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Procurando na rede...")
+                        } else {
+                            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Procurar soundbars no Wi-Fi")
+                        }
+                    }
+                    if (discovered.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "Encontradas (${discovered.size}):",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = StatusGreen
+                            )
+                            discovered.forEach { item ->
+                                Surface(
+                                    color = BgDark,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            ipInput = item.ip
+                                            viewModel.connectTo(item.ip)
+                                            showIpDialog = false
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "LG Soundbar • ${item.ip}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = TextPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = "${item.latencyMs} ms",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StatusGreen
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {

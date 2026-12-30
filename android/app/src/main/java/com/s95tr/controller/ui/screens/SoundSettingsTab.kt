@@ -1,5 +1,6 @@
 package com.s95tr.controller.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.s95tr.controller.model.SoundbarState
+import com.s95tr.controller.model.SpeakerChannel
+import com.s95tr.controller.ui.components.SpeakerMapCard
 import com.s95tr.controller.ui.theme.AccentPeriwinkle
 import com.s95tr.controller.ui.theme.BgDark
 import com.s95tr.controller.ui.theme.SurfaceCard
@@ -108,12 +112,21 @@ private fun SpeakerLevelsSection(
 ) {
     val lv = state.speakerLevels
     val channels = state.supportedChannels
+    var activeChannel by remember { mutableStateOf<SpeakerChannel?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            SpeakerMapCard(
+                activeChannel = activeChannel,
+                activeDb = activeChannel?.let { lv.valueFor(it) },
+                supportedChannels = channels
+            )
+        }
+
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -153,8 +166,10 @@ private fun SpeakerLevelsSection(
                 label = channel.label,
                 valueDb = lv.valueFor(channel),
                 minDb = channel.minDb,
-                maxDb = channel.maxDb
+                maxDb = channel.maxDb,
+                onInteract = { activeChannel = channel }
             ) { db ->
+                activeChannel = channel
                 onSpeakerLevelChange(channel.key, db, channel.minDb)
             }
         }
@@ -232,11 +247,13 @@ fun DbSliderCard(
     valueDb: Int,
     minDb: Int,
     maxDb: Int,
+    onInteract: () -> Unit = {},
     onValueChange: (Int) -> Unit
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.clickable { onInteract() }
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(

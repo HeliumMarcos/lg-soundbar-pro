@@ -157,7 +157,13 @@ data class SoundPreset(
     val autoVolume: Boolean,
     val surroundSound: Boolean,
     val speakerLevels: SpeakerLevels,
-    val tone: ToneSettings
+    val tone: ToneSettings,
+    val isCustom: Boolean = false
+)
+
+data class DiscoveredSoundbar(
+    val ip: String,
+    val latencyMs: Long
 )
 
 object FactoryPresets {

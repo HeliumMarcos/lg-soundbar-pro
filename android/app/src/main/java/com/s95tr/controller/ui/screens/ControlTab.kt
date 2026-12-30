@@ -29,8 +29,10 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Cable
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -41,6 +43,8 @@ import androidx.compose.material.icons.rounded.SettingsInputHdmi
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -97,10 +101,13 @@ fun ControlTab(
     onInputSelected: (InputSource) -> Unit,
     onSoundEffectSelected: (SoundEffect) -> Unit,
     onNightModeToggle: (Boolean) -> Unit,
-    onPresetApply: (SoundPreset) -> Unit
+    onPresetApply: (SoundPreset) -> Unit,
+    onSaveCustomPreset: (String) -> Unit,
+    onDeleteCustomPreset: (String) -> Unit
 ) {
     var showSoundEffectsSheet by remember { mutableStateOf(false) }
     var showCalibrationDialog by remember { mutableStateOf(false) }
+    var showSavePresetDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -322,15 +329,33 @@ fun ControlTab(
             }
         }
 
-        // 4. Presets de 1 Toque (Macros Exclusivas)
+        // 4. Presets de 1 Toque (Macros Exclusivas + Personalizados)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Presets Rápidos (1 Toque)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Presets Rápidos (1 Toque)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    TextButton(
+                        onClick = { showSavePresetDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.BookmarkAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Salvar atual", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(presets, key = { it.id }) { preset ->
                         val selected = preset.id == activePresetId
@@ -344,7 +369,7 @@ fun ControlTab(
                                 if (selected) AccentPeriwinkle else SurfaceCardElevated
                             ),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.width(178.dp)
+                            modifier = Modifier.width(184.dp)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(
@@ -356,9 +381,20 @@ fun ControlTab(
                                         text = preset.name,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    if (selected) {
+                                    if (preset.isCustom) {
+                                        Icon(
+                                            Icons.Rounded.Close,
+                                            contentDescription = "Excluir preset",
+                                            tint = TextSecondary,
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .clickable { onDeleteCustomPreset(preset.id) }
+                                        )
+                                    } else if (selected) {
                                         Icon(
                                             Icons.Rounded.Check,
                                             contentDescription = null,
@@ -487,6 +523,47 @@ fun ControlTab(
                 }
             }
         }
+    }
+
+    if (showSavePresetDialog) {
+        var presetName by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSavePresetDialog = false },
+            containerColor = SurfaceCard,
+            title = { Text("Salvar Preset Personalizado", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Salva o Efeito Sonoro, Modo Noturno, DRC, Surround, todos os canais e o EQ atuais.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = presetName,
+                        onValueChange = { presetName = it },
+                        label = { Text("Nome do preset") },
+                        placeholder = { Text("Ex.: Meu Cinema") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveCustomPreset(presetName)
+                        showSavePresetDialog = false
+                    },
+                    enabled = presetName.isNotBlank()
+                ) {
+                    Text("Salvar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePresetDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     if (showCalibrationDialog) {
