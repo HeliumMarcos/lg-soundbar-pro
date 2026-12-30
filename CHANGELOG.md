@@ -4,6 +4,18 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.4.0] - 2026-12-30 — Suporte Universal LG Soundbar + Novo Visual de Funções
+
+### Alterado
+- **Nome do aplicativo generalizado**: renomeado de `LG S95TR Controller` para **`LG Soundbar Pro`** para atender qualquer soundbar Wi-Fi LG compatível com Temescal TCP `9741`.
+- **Detecção automática de modelo (`PRODUCT_INFO`)**: ao conectar, o app consulta `s_model_name` (ex.: `S95TR`), exibe o badge do modelo no cabeçalho e adapta automaticamente:
+  - **Canais do Mixer**: exibe apenas os canais realmente reportados pelo modelo em `SETTING_VIEW_INFO` (ex.: 7 canais na S95TR, menos canais em modelos 3.1.2 / 5.1.2).
+  - **Efeitos Sonoros**: ordenados e filtrados dinamicamente por `ai_eq_list`.
+  - **Funções / Entradas**: populadas dinamicamente por `ai_func_list`.
+- **Redesign completo da seção `Funções` (`ControlTab.kt`)**: substituídos os chips antigos por **botões circulares táteis (56 dp)** inspirados no visual do LG ThinQ, com gradiente índigo/periwinkle animado no item ativo, borda sutil, indicador de entrada selecionada no cabeçalho do card e rótulos alinhados.
+
+---
+
 ## [0.3.0] - 2026-12-30 — Fase 3: App Android Nativo (Kotlin + Jetpack Compose + Temescal TCP 9741)
 
 ### Adicionado

@@ -5,6 +5,7 @@ import com.s95tr.controller.model.InputSource
 import com.s95tr.controller.model.SoundEffect
 import com.s95tr.controller.model.SoundPreset
 import com.s95tr.controller.model.SoundbarState
+import com.s95tr.controller.model.SpeakerChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -120,6 +121,7 @@ class TemescalClient(
 
     suspend fun refreshAll() {
         listOf(
+            "PRODUCT_INFO",
             "SPK_LIST_VIEW_INFO",
             "EQ_VIEW_INFO",
             "FUNC_VIEW_INFO",
@@ -346,8 +348,21 @@ class TemescalClient(
 
         _state.update { current ->
             when (msg) {
+                "PRODUCT_INFO" -> {
+                    val detectedModel = data.optString("s_model_name", "").trim()
+                    val resolvedName = if (current.deviceName == "LG Soundbar" && detectedModel.isNotEmpty()) {
+                        "LG $detectedModel"
+                    } else current.deviceName
+                    current.copy(
+                        modelName = detectedModel.ifEmpty { current.modelName },
+                        deviceName = resolvedName
+                    )
+                }
+
                 "SPK_LIST_VIEW_INFO" -> current.copy(
-                    deviceName = data.optString("s_user_name", current.deviceName),
+                    deviceName = data.optString("s_user_name", current.deviceName)
+                        .trim()
+                        .ifEmpty { current.deviceName },
                     volume = data.optInt("i_vol", current.volume),
                     volumeMin = data.optInt("i_vol_min", current.volumeMin),
                     volumeMax = data.optInt("i_vol_max", current.volumeMax),
@@ -362,20 +377,34 @@ class TemescalClient(
                     } else current.inputSource
                 )
 
-                "FUNC_VIEW_INFO" -> current.copy(
-                    inputSource = if (data.has("i_curr_func")) {
-                        InputSource.fromId(data.optInt("i_curr_func"))
-                    } else current.inputSource
-                )
+                "FUNC_VIEW_INFO" -> {
+                    val funcIds = data.optJSONArray("ai_func_list")?.let { arr ->
+                        (0 until arr.length()).map { arr.optInt(it) }
+                    }.orEmpty()
+                    current.copy(
+                        inputSource = if (data.has("i_curr_func")) {
+                            InputSource.fromId(data.optInt("i_curr_func"))
+                        } else current.inputSource,
+                        supportedInputs = if (funcIds.isNotEmpty()) {
+                            InputSource.fromSupportedIds(funcIds)
+                        } else current.supportedInputs
+                    )
+                }
 
                 "EQ_VIEW_INFO" -> {
                     val bassMin = data.optInt("i_bass_min", TONE_MIN)
                     val midMin = data.optInt("i_middle_min", TONE_MIN)
                     val trebleMin = data.optInt("i_treble_min", TONE_MIN)
+                    val eqIds = data.optJSONArray("ai_eq_list")?.let { arr ->
+                        (0 until arr.length()).map { arr.optInt(it) }
+                    }.orEmpty()
                     current.copy(
                         soundEffect = if (data.has("i_curr_eq")) {
                             SoundEffect.fromId(data.optInt("i_curr_eq"))
                         } else current.soundEffect,
+                        supportedSoundEffects = if (eqIds.isNotEmpty()) {
+                            SoundEffect.fromSupportedIds(eqIds)
+                        } else current.supportedSoundEffects,
                         tone = current.tone.copy(
                             bass = if (data.has("i_bass")) data.optInt("i_bass") + bassMin else current.tone.bass,
                             mid = if (data.has("i_middle")) data.optInt("i_middle") + midMin else current.tone.mid,
@@ -392,12 +421,16 @@ class TemescalClient(
                     val rMin = data.optInt("i_rear_min", CHANNEL_MIN)
                     val rtMin = data.optInt("i_rear_top_min", CHANNEL_MIN)
                     val rsMin = data.optInt("i_rear_side_min", CHANNEL_MIN)
+                    val detectedChannels = SpeakerChannel.entries.filter { data.has(it.key) }
 
                     current.copy(
                         nightMode = data.optBoolean("b_night_time", current.nightMode),
                         soundEffect = if (data.has("i_curr_eq")) {
                             SoundEffect.fromId(data.optInt("i_curr_eq"))
                         } else current.soundEffect,
+                        supportedChannels = if (detectedChannels.isNotEmpty()) {
+                            detectedChannels
+                        } else current.supportedChannels,
                         speakerLevels = current.speakerLevels.copy(
                             subwoofer = if (data.has("i_woofer_level")) data.optInt("i_woofer_level") + wMin else current.speakerLevels.subwoofer,
                             center = if (data.has("i_center_level")) data.optInt("i_center_level") + cMin else current.speakerLevels.center,

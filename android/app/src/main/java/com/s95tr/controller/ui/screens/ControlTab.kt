@@ -1,13 +1,13 @@
 package com.s95tr.controller.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,11 +28,14 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Cable
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Input
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SettingsInputComponent
 import androidx.compose.material.icons.rounded.SettingsInputHdmi
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
@@ -40,8 +43,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -60,9 +61,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.s95tr.controller.model.InputSource
@@ -78,7 +81,7 @@ import com.s95tr.controller.ui.theme.TextPrimary
 import com.s95tr.controller.ui.theme.TextSecondary
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ControlTab(
     state: SoundbarState,
@@ -138,18 +141,33 @@ fun ControlTab(
                                     tint = AccentPeriwinkle
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
-                            Surface(
-                                color = AccentIndigo.copy(alpha = 0.28f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = state.activeAudioFormat.ifBlank { "PCM" },
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AccentPeriwinkle
-                                )
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    color = AccentIndigo.copy(alpha = 0.28f),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = state.activeAudioFormat.ifBlank { "PCM" },
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AccentPeriwinkle
+                                    )
+                                }
+                                if (state.modelName.isNotBlank()) {
+                                    Surface(
+                                        color = SurfaceCardElevated,
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "Modelo ${state.modelName}",
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -175,7 +193,9 @@ fun ControlTab(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         SpeakerBadge("Subwoofer", connected = state.isPoweredOn)
-                        SpeakerBadge("Alto-falante traseiro", connected = state.isPoweredOn)
+                        if (state.supportedChannels.any { it.key.contains("rear") }) {
+                            SpeakerBadge("Alto-falante traseiro", connected = state.isPoweredOn)
+                        }
                     }
                 }
             }
@@ -251,7 +271,69 @@ fun ControlTab(
             }
         }
 
-        // 3. Presets de 1 Toque (Macros Exclusivas)
+        // 3. Funções / Entradas (Botões circulares estilo audiophile inspirados no LG ThinQ)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.Input,
+                                contentDescription = null,
+                                tint = AccentPeriwinkle,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Funções",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                        }
+                        Surface(
+                            color = SurfaceCardElevated,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = state.inputSource.label,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AccentPeriwinkle,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    val inputs = state.supportedInputs
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        inputs.forEach { source ->
+                            FunctionCircleButton(
+                                source = source,
+                                selected = state.inputSource == source,
+                                onClick = { onInputSelected(source) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Presets de 1 Toque (Macros Exclusivas)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -304,49 +386,6 @@ fun ControlTab(
                                     maxLines = 2
                                 )
                             }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Entradas (Funções)
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Funções / Entrada",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        InputSource.entries.forEach { source ->
-                            val selected = state.inputSource == source
-                            FilterChip(
-                                selected = selected,
-                                onClick = { onInputSelected(source) },
-                                label = { Text(source.label) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = inputIcon(source),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AccentIndigo,
-                                    selectedLabelColor = TextPrimary,
-                                    selectedLeadingIconColor = TextPrimary
-                                )
-                            )
                         }
                     }
                 }
@@ -418,7 +457,7 @@ fun ControlTab(
                     color = TextPrimary
                 )
                 Spacer(Modifier.height(12.dp))
-                SoundEffect.entries.forEach { effect ->
+                state.supportedSoundEffects.forEach { effect ->
                     val selected = effect == state.soundEffect
                     Row(
                         modifier = Modifier
@@ -462,6 +501,67 @@ fun ControlTab(
 }
 
 @Composable
+private fun FunctionCircleButton(
+    source: InputSource,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) Color.White else TextSecondary,
+        label = "funcIconColor"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) AccentPeriwinkle else TextSecondary,
+        label = "funcLabelColor"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(
+                    if (selected) {
+                        Brush.linearGradient(listOf(AccentIndigo, AccentPeriwinkle))
+                    } else {
+                        Brush.linearGradient(listOf(SurfaceCardElevated, SurfaceCardElevated))
+                    }
+                )
+                .border(
+                    width = if (selected) 1.5.dp else 1.dp,
+                    color = if (selected) AccentPeriwinkle else Color.White.copy(alpha = 0.08f),
+                    shape = CircleShape
+                )
+        ) {
+            Icon(
+                imageVector = inputIcon(source),
+                contentDescription = source.label,
+                tint = iconColor,
+                modifier = Modifier.size(25.dp)
+            )
+        }
+        Spacer(Modifier.height(7.dp))
+        Text(
+            text = source.shortLabel,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = labelColor,
+            textAlign = TextAlign.Center,
+            lineHeight = 13.sp,
+            maxLines = 2
+        )
+    }
+}
+
+@Composable
 private fun SpeakerBadge(label: String, connected: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -482,6 +582,8 @@ private fun SpeakerBadge(label: String, connected: Boolean) {
 private fun inputIcon(source: InputSource): ImageVector = when (source) {
     InputSource.WIFI -> Icons.Rounded.Wifi
     InputSource.BLUETOOTH -> Icons.Rounded.Bluetooth
-    InputSource.HDMI, InputSource.OPTICAL_HDMI_ARC -> Icons.Rounded.SettingsInputHdmi
+    InputSource.HDMI -> Icons.Rounded.SettingsInputHdmi
+    InputSource.OPTICAL_HDMI_ARC -> Icons.Rounded.SettingsInputComponent
     InputSource.USB -> Icons.Rounded.Usb
+    InputSource.AUX -> Icons.Rounded.Cable
 }

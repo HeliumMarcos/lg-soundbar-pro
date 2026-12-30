@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -43,6 +44,7 @@ fun MixerTab(
 ) {
     val lv = state.speakerLevels
     val tone = state.tone
+    val channels = state.supportedChannels
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -57,13 +59,17 @@ fun MixerTab(
             ) {
                 Column {
                     Text(
-                        "Mixer 9.1.5 Canais",
+                        text = if (state.modelName.isNotBlank()) {
+                            "Mixer — ${state.modelName} (${channels.size} canais)"
+                        } else {
+                            "Mixer de Canais (${channels.size})"
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
-                        "Ajuste direto em tempo real (~40 ms)",
+                        "Canais detectados automaticamente do modelo",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -75,40 +81,15 @@ fun MixerTab(
             }
         }
 
-        // 7 Canais de Alto-falante da S95TR
-        item {
-            DbSliderCard("Subwoofer", lv.subwoofer, -15, 6) {
-                onSpeakerLevelChange("i_woofer_level", it, -15)
-            }
-        }
-        item {
-            DbSliderCard("Alto-falante central", lv.center, -6, 6) {
-                onSpeakerLevelChange("i_center_level", it, -6)
-            }
-        }
-        item {
-            DbSliderCard("Alto-falante superior (Atmos)", lv.frontTop, -6, 6) {
-                onSpeakerLevelChange("i_top_level", it, -6)
-            }
-        }
-        item {
-            DbSliderCard("Alto-falante lateral", lv.frontSide, -6, 6) {
-                onSpeakerLevelChange("i_side_level", it, -6)
-            }
-        }
-        item {
-            DbSliderCard("Alto-falante traseiro", lv.rear, -6, 6) {
-                onSpeakerLevelChange("i_rear_level", it, -6)
-            }
-        }
-        item {
-            DbSliderCard("Superior traseiro (Atmos)", lv.rearTop, -6, 6) {
-                onSpeakerLevelChange("i_rear_top_level", it, -6)
-            }
-        }
-        item {
-            DbSliderCard("Lateral traseiro", lv.rearSide, -6, 6) {
-                onSpeakerLevelChange("i_rear_side_level", it, -6)
+        // Canais dinâmicos suportados pelo modelo conectado
+        items(channels, key = { it.key }) { channel ->
+            DbSliderCard(
+                label = channel.label,
+                valueDb = lv.valueFor(channel),
+                minDb = channel.minDb,
+                maxDb = channel.maxDb
+            ) { db ->
+                onSpeakerLevelChange(channel.key, db, channel.minDb)
             }
         }
 

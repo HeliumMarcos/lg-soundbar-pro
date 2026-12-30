@@ -108,7 +108,7 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-                    label = { Text("Mixer 9.1.5") }
+                    label = { Text("Mixer") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
@@ -169,7 +169,7 @@ fun MainScreen(viewModel: SoundbarViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Informe o IP local da LG S95TR na mesma rede Wi-Fi.",
+                        "Informe o IP local da sua Soundbar LG na mesma rede Wi-Fi.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

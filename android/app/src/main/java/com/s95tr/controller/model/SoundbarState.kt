@@ -8,32 +8,76 @@ enum class SoundEffect(
     AI_SOUND_PRO(19, "AI Sound Pro", "Otimiza automaticamente o som em tempo real"),
     STANDARD(0, "Standard", "Som padrão equilibrado para todo o conteúdo"),
     CINEMA(7, "Cinema", "Som surround envolvente para filmes e séries"),
-    CLEAR_VOICE_PRO(26, "Clear Voice Pro", "Vozes mais claras e distintas"),
-    SPORTS(21, "Sports", "Otimizado para eventos esportivos e estádio"),
-    MUSIC(6, "Music", "Otimizado para músicas com foco estéreo"),
-    GAME(22, "Game", "Efeitos sonoros vívidos e baixa latência"),
-    BASS_BLAST(14, "Bass Blast", "Graves aprimorados com ressonância profunda");
+    CLEAR_VOICE_PRO(26, "Clear Voice Pro", "As vozes ficam mais claras e distintas"),
+    SPORTS(21, "Sports", "Otimizado para eventos esportivos (estádio)"),
+    MUSIC(6, "Music", "Som otimizado para músicas"),
+    GAME(22, "Game", "Efeitos sonoros vívidos sincronizados com o jogo"),
+    BASS_BLAST(14, "Bass Blast", "Graves aprimorados com ressonância mais profunda"),
+    MOVIE(13, "Movie", "Modo filme clássico (modelos LG anteriores)"),
+    ASC(12, "Adaptive Sound", "Controle adaptativo de som (modelos LG anteriores)"),
+    DOLBY_ATMOS(15, "Dolby Atmos", "Perfil dedicado Dolby Atmos"),
+    DTS_VIRTUAL_X(16, "DTS Virtual:X", "Perfil espacial DTS Virtual:X");
 
     companion object {
+        val primaryDefaults: List<SoundEffect> = listOf(
+            AI_SOUND_PRO, STANDARD, CINEMA, CLEAR_VOICE_PRO,
+            SPORTS, MUSIC, GAME, BASS_BLAST
+        )
+
         fun fromId(id: Int): SoundEffect = entries.firstOrNull { it.id == id } ?: STANDARD
+
+        fun fromSupportedIds(ids: List<Int>): List<SoundEffect> {
+            if (ids.isEmpty()) return primaryDefaults
+            val mapped = ids.mapNotNull { id -> entries.firstOrNull { it.id == id } }.distinct()
+            return if (mapped.isNotEmpty()) mapped else primaryDefaults
+        }
     }
 }
 
 enum class InputSource(
     val id: Int,
     val label: String,
+    val shortLabel: String,
     val aliases: Set<Int> = emptySet()
 ) {
-    WIFI(0, "Wi-Fi"),
-    BLUETOOTH(1, "Bluetooth"),
-    HDMI(6, "HDMI In"),
-    OPTICAL_HDMI_ARC(15, "Optical/ARC", aliases = setOf(7, 15, 20)),
-    USB(19, "USB", aliases = setOf(18, 19));
+    WIFI(0, "Wi-Fi", "Wi-Fi"),
+    BLUETOOTH(1, "Bluetooth", "Bluetooth"),
+    USB(19, "USB", "USB", aliases = setOf(18, 19)),
+    OPTICAL_HDMI_ARC(15, "Optical / HDMI ARC", "Optical/\nHDMI ARC", aliases = setOf(4, 7, 15, 16, 20)),
+    HDMI(6, "HDMI In", "HDMI", aliases = setOf(6, 10, 11)),
+    AUX(3, "AUX / Portable", "AUX", aliases = setOf(2, 3));
 
     companion object {
+        val primaryDefaults: List<InputSource> = listOf(
+            WIFI, BLUETOOTH, USB, OPTICAL_HDMI_ARC, HDMI
+        )
+
         fun fromId(id: Int): InputSource =
             entries.firstOrNull { it.id == id || id in it.aliases } ?: OPTICAL_HDMI_ARC
+
+        fun fromSupportedIds(ids: List<Int>): List<InputSource> {
+            if (ids.isEmpty()) return primaryDefaults
+            val mapped = ids.mapNotNull { id ->
+                entries.firstOrNull { it.id == id || id in it.aliases }
+            }.distinct()
+            return if (mapped.isNotEmpty()) mapped else primaryDefaults
+        }
     }
+}
+
+enum class SpeakerChannel(
+    val key: String,
+    val label: String,
+    val minDb: Int,
+    val maxDb: Int = 6
+) {
+    SUBWOOFER("i_woofer_level", "Subwoofer", -15, 6),
+    CENTER("i_center_level", "Alto-falante central", -6, 6),
+    FRONT_TOP("i_top_level", "Alto-falante superior (Atmos)", -6, 6),
+    FRONT_SIDE("i_side_level", "Alto-falante lateral", -6, 6),
+    REAR("i_rear_level", "Alto-falante traseiro", -6, 6),
+    REAR_TOP("i_rear_top_level", "Superior traseiro (Atmos)", -6, 6),
+    REAR_SIDE("i_rear_side_level", "Lateral traseiro", -6, 6)
 }
 
 data class SpeakerLevels(
@@ -44,7 +88,17 @@ data class SpeakerLevels(
     val rear: Int = 0,       //  -6..+6 dB
     val rearTop: Int = 0,    //  -6..+6 dB
     val rearSide: Int = 0    //  -6..+6 dB
-)
+) {
+    fun valueFor(channel: SpeakerChannel): Int = when (channel) {
+        SpeakerChannel.SUBWOOFER -> subwoofer
+        SpeakerChannel.CENTER -> center
+        SpeakerChannel.FRONT_TOP -> frontTop
+        SpeakerChannel.FRONT_SIDE -> frontSide
+        SpeakerChannel.REAR -> rear
+        SpeakerChannel.REAR_TOP -> rearTop
+        SpeakerChannel.REAR_SIDE -> rearSide
+    }
+}
 
 data class ToneSettings(
     val treble: Int = 0, // -6..+6 dB
@@ -65,7 +119,8 @@ data class SoundOutputSettings(
 )
 
 data class SoundbarState(
-    val deviceName: String = "LG S95TR Soundbar",
+    val deviceName: String = "LG Soundbar",
+    val modelName: String = "",
     val isPoweredOn: Boolean = true,
     val activeAudioFormat: String = "PCM",
     val volume: Int = 18,
@@ -73,7 +128,10 @@ data class SoundbarState(
     val volumeMax: Int = 100,
     val isMuted: Boolean = false,
     val inputSource: InputSource = InputSource.OPTICAL_HDMI_ARC,
+    val supportedInputs: List<InputSource> = InputSource.primaryDefaults,
     val soundEffect: SoundEffect = SoundEffect.CINEMA,
+    val supportedSoundEffects: List<SoundEffect> = SoundEffect.primaryDefaults,
+    val supportedChannels: List<SpeakerChannel> = SpeakerChannel.entries,
     val nightMode: Boolean = false,
     val wowConnected: Boolean = false,
     val speakerLevels: SpeakerLevels = SpeakerLevels(),
