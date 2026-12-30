@@ -101,7 +101,8 @@
 
 ## 4. Decisão Arquitetural Confirmada
 
-Com a porta **TCP `9741`** aberta e expondo **100% dos controles**, o transporte primário do nosso APK Android será **100% Local (Temescal TCP 9741)**:
-- **Zero dependência de nuvem, login LG ou PAT**.
-- **Latência média ~40 ms** (praticamente instantâneo ao arrastar sliders).
-- A API oficial **ThinQ Connect (PAT)** fica como **opcional/futura** apenas se você quiser controlar a soundbar fora de casa (via 4G).
+Com a porta **TCP `9741`** aberta e expondo **100% dos controles**, e após testar a **API oficial LG ThinQ Connect** (`https://api-aic.lgthinq.com`, `country=BR`) com PAT válido e confirmar que ela retorna **`0 dispositivos`** para a S95TR (a API ThinQ Connect atual não expõe soundbars na conta), fica definitivamente confirmado:
+
+- **Transporte definitivo do APK Android**: **100% Local via Temescal TCP `9741`**.
+- **Vantagens**: zero dependência de nuvem/PAT/login LG, latência média `~41 ms` e controle integral de todos os 7 canais 9.1.5, EQ 3 bandas, Saída de Som e Efeitos Sonoros.
+- **Descompilação do APK LG ThinQ**: **desnecessária**, pois a própria S95TR já entrega o esquema completo ao vivo pela porta `9741`.

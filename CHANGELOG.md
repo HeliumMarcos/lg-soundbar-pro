@@ -7,6 +7,7 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 ## [0.2.0] - 2026-12-30 — Fase 1: Validação ao Vivo do Protocolo Local Temescal (TCP 9741)
 
 ### Descoberto & Validado (LG S95TR em `192.168.31.95`)
+- **API oficial LG ThinQ Connect testada com PAT (`country=BR`)**: autenticação aceita (`200 OK`), porém retorna **`0 dispositivos`** — confirmando que a API ThinQ Connect não expõe a S95TR e que o protocolo local **Temescal TCP `9741`** é o caminho definitivo.
 - **Porta TCP `9741` (Temescal) confirmada ABERTA** com latência de `~41 ms` — dispensando nuvem/PAT para controle local!
 - **100% dos controles das 7 telas do LG ThinQ mapeados localmente** via `SPK_LIST_VIEW_INFO`, `EQ_VIEW_INFO`, `FUNC_VIEW_INFO` e `SETTING_VIEW_INFO`:
   - Volume (`i_vol`), Mudo (`b_mute`), Power (`b_powerstatus`), Codec em tempo real (`s_audio_source`).
