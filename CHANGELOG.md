@@ -4,6 +4,21 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.3.0] - 2026-12-30 — Fase 3: App Android Nativo (Kotlin + Jetpack Compose + Temescal TCP 9741)
+
+### Adicionado
+- **Projeto Android (`android/`)** configurado com **Gradle 9.5 + AGP 9.0.1 + Jetpack Compose (Material 3 Dark Theme)** (`compileSdk 36`, `minSdk 26`).
+- **Cliente Nativo Temescal TCP `9741` (`protocol/TemescalClient.kt`)**:
+  - Conexão TCP persistente com criptografia **AES-256-CBC** nativa (`javax.crypto.Cipher`) e listener em tempo real via Kotlin Coroutines (`StateFlow`).
+  - Conversão automática de offsets base 0 validados na S95TR (`0 dB = 15` no subwoofer, `0 dB = 6` nos demais canais e EQ).
+- **Interface Melhorada em 3 Abas (`ui/screens/`)**:
+  - **Controle (`ControlTab.kt`)**: Badge de codec ativo (`DOLBY AUDIO` / `PCM` / `DTS:X`), Power, Volume `- / + / Slider / Mudo`, **4 Presets Rápidos de 1 Toque** (*Cinema Atmos*, *Madrugada*, *Música Punch*, *Flat 0 dB*), seletor dos 8 Efeitos Sonoros (Bottom Sheet), Entradas (`Wi-Fi`, `Bluetooth`, `HDMI In`, `Optical/ARC`, `USB`) e toggle de Modo Noturno.
+  - **Mixer 9.1.5 (`MixerTab.kt`)**: Todos os **7 canais de alto-falante** + **EQ de 3 bandas** (`Agudos`, `Médio`, `Grave`) na mesma tela, com botão de 1 toque **"Zerar 0 dB"**.
+  - **Avançado (`AdvancedTab.kt`)**: `DRC`, `Neural:X`, `Dialog Control (0..6)` condicional a DTS:X, `Auto Volume`, `AV Sync (0..300 ms)`, `Som Surround` e `Auto Power`.
+- **Persistência de IP (`data/SoundbarRepository.kt`)**: IP padrão `192.168.31.95` editável direto pela barra superior com indicador de latência em milissegundos.
+
+---
+
 ## [0.2.0] - 2026-12-30 — Fase 1: Validação ao Vivo do Protocolo Local Temescal (TCP 9741)
 
 ### Descoberto & Validado (LG S95TR em `192.168.31.95`)

@@ -1,0 +1,487 @@
+package com.s95tr.controller.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SettingsInputHdmi
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.s95tr.controller.model.InputSource
+import com.s95tr.controller.model.SoundEffect
+import com.s95tr.controller.model.SoundPreset
+import com.s95tr.controller.model.SoundbarState
+import com.s95tr.controller.ui.theme.AccentIndigo
+import com.s95tr.controller.ui.theme.AccentPeriwinkle
+import com.s95tr.controller.ui.theme.StatusGreen
+import com.s95tr.controller.ui.theme.SurfaceCard
+import com.s95tr.controller.ui.theme.SurfaceCardElevated
+import com.s95tr.controller.ui.theme.TextPrimary
+import com.s95tr.controller.ui.theme.TextSecondary
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ControlTab(
+    state: SoundbarState,
+    presets: List<SoundPreset>,
+    activePresetId: String?,
+    onPowerToggle: () -> Unit,
+    onVolumeChange: (Int) -> Unit,
+    onVolumeStep: (Int) -> Unit,
+    onMuteToggle: () -> Unit,
+    onInputSelected: (InputSource) -> Unit,
+    onSoundEffectSelected: (SoundEffect) -> Unit,
+    onNightModeToggle: (Boolean) -> Unit,
+    onPresetApply: (SoundPreset) -> Unit
+) {
+    var showSoundEffectsSheet by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. Cabeçalho: Efeito Sonoro + Codec + Botão Power
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { showSoundEffectsSheet = true }
+                                .padding(4.dp)
+                        ) {
+                            Text(
+                                text = "Efeito sonoro",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = state.soundEffect.label,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Rounded.ExpandMore,
+                                    contentDescription = "Escolher efeito sonoro",
+                                    tint = AccentPeriwinkle
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Surface(
+                                color = AccentIndigo.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = state.activeAudioFormat.ifBlank { "PCM" },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AccentPeriwinkle
+                                )
+                            }
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = onPowerToggle,
+                            modifier = Modifier.size(56.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = if (state.isPoweredOn) AccentPeriwinkle else SurfaceCardElevated,
+                                contentColor = if (state.isPoweredOn) Color(0xFF0B0C10) else TextSecondary
+                            )
+                        ) {
+                            Icon(
+                                Icons.Rounded.PowerSettingsNew,
+                                contentDescription = "Ligar/Desligar",
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SpeakerBadge("Subwoofer", connected = state.isPoweredOn)
+                        SpeakerBadge("Alto-falante traseiro", connected = state.isPoweredOn)
+                    }
+                }
+            }
+        }
+
+        // 2. Volume Card
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { onVolumeStep(-1) },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = SurfaceCardElevated
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Remove, contentDescription = "Diminuir volume")
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Volume", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                            Text(
+                                text = if (state.isMuted) "MUDO" else state.volume.toString(),
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (state.isMuted) TextSecondary else TextPrimary
+                            )
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = { onVolumeStep(1) },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = SurfaceCardElevated
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Aumentar volume")
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        IconButton(onClick = onMuteToggle) {
+                            Icon(
+                                imageVector = if (state.isMuted) Icons.AutoMirrored.Rounded.VolumeOff
+                                else Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Mudo",
+                                tint = if (state.isMuted) TextSecondary else AccentPeriwinkle
+                            )
+                        }
+                        Slider(
+                            value = state.volume.toFloat(),
+                            onValueChange = { onVolumeChange(it.roundToInt()) },
+                            valueRange = state.volumeMin.toFloat()..state.volumeMax.toFloat(),
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(
+                                thumbColor = AccentPeriwinkle,
+                                activeTrackColor = AccentPeriwinkle,
+                                inactiveTrackColor = SurfaceCardElevated
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Presets de 1 Toque (Macros Exclusivas)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Presets Rápidos (1 Toque)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(presets, key = { it.id }) { preset ->
+                        val selected = preset.id == activePresetId
+                        Card(
+                            onClick = { onPresetApply(preset) },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selected) AccentIndigo.copy(alpha = 0.35f) else SurfaceCard
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) AccentPeriwinkle else SurfaceCardElevated
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.width(178.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = preset.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = AccentPeriwinkle,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = preset.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Entradas (Funções)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Funções / Entrada",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        InputSource.entries.forEach { source ->
+                            val selected = state.inputSource == source
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onInputSelected(source) },
+                                label = { Text(source.label) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = inputIcon(source),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = AccentIndigo,
+                                    selectedLabelColor = TextPrimary,
+                                    selectedLeadingIconColor = TextPrimary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Modo Noturno
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Bedtime,
+                            contentDescription = null,
+                            tint = Color(0xFFFBBF24),
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "Modo noturno",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                "Reduz a intensidade dos graves durante a madrugada.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = state.nightMode,
+                        onCheckedChange = onNightModeToggle
+                    )
+                }
+            }
+        }
+    }
+
+    if (showSoundEffectsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSoundEffectsSheet = false },
+            containerColor = SurfaceCard
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    "Efeitos sonoros",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Spacer(Modifier.height(12.dp))
+                SoundEffect.entries.forEach { effect ->
+                    val selected = effect == state.soundEffect
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) AccentIndigo.copy(alpha = 0.28f) else Color.Transparent)
+                            .clickable {
+                                onSoundEffectSelected(effect)
+                                showSoundEffectsSheet = false
+                            }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            tint = if (selected) AccentPeriwinkle else TextSecondary
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                effect.label,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                effect.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        if (selected) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = AccentPeriwinkle)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeakerBadge(label: String, connected: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(if (connected) StatusGreen else TextSecondary)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = TextSecondary
+        )
+    }
+}
+
+private fun inputIcon(source: InputSource): ImageVector = when (source) {
+    InputSource.WIFI -> Icons.Rounded.Wifi
+    InputSource.BLUETOOTH -> Icons.Rounded.Bluetooth
+    InputSource.HDMI, InputSource.OPTICAL_HDMI_ARC -> Icons.Rounded.SettingsInputHdmi
+    InputSource.USB -> Icons.Rounded.Usb
+}
