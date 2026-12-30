@@ -1,0 +1,31 @@
+# Segredos e variáveis locais
+.env
+*.local
+secrets.properties
+local.properties
+
+# Capturas sensíveis (tokens / tráfego privado)
+docs/captures/*.pcap
+docs/captures/*.pcapng
+docs/captures/*token*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Android / Gradle (futuro módulo android/)
+*.iml
+.gradle/
+.idea/
+build/
+captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# SO
+.DS_Store
+Thumbs.db

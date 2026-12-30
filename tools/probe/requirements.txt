@@ -1,0 +1,5 @@
+# Sem dependências obrigatórias para scan de portas, SSDP e consulta REST ThinQ Connect
+# (usa apenas a biblioteca padrão do Python 3.10+).
+#
+# Caso a porta TCP 9741 (Temescal) esteja aberta na sua S95TR, instalaremos:
+# pycryptodome>=3.20.0
