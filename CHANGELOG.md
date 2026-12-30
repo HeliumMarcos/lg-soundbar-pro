@@ -4,6 +4,19 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.9.0] - 2026-12-30 — Visual Audiophile do Mapa Acústico + Detecção de Codec/Canais + `DIAG_INFO` Real
+
+### Melhorado
+- **Redesign Audiophile do Mapa Acústico (`SpeakerMapCard.kt`)**:
+  - Cabeçalho limpo sem quebra de linha no badge de canal selecionado.
+  - Chassis metálico com gradiente da soundbar, sofá estilizado com encosto e braços, campo surround concêntrico e **ondas acústicas direcionais** irradiando do driver selecionado.
+- **Detecção de Codec & Canais (`AudioStreamInfo.kt` + `ControlTab.kt`)**:
+  - Parser detalhado que distingue **Dolby Atmos (TrueHD / E-AC-3 JOC)**, **Dolby TrueHD**, **Dolby Digital+ (E-AC-3)**, **Dolby Digital (AC-3)**, **DTS:X**, **DTS-HD MA**, **DTS Digital**, **Multi-Ch PCM** e **PCM 2.0**, exibindo badge de codec + badge de canais/camada.
+  - **Inspetor de Stream ao Vivo**: tocar no badge do codec abre os valores brutos (`s_audio_source`, `i_stream_type`, Wi-Fi SSID/RSSI) reportados em tempo real pela soundbar.
+- **Telemetria Real via `DIAG_INFO` (`TemescalClient.kt`)**: status de conexão do Subwoofer (`b_woofer_connected`) e Traseiros (`b_rear_l_connected`, `b_rear_r_connected`) agora refletem o hardware real.
+
+---
+
 ## [0.8.2] - 2026-12-30 — Frontais E/D (①) Visíveis e Clicáveis no Mapa Acústico
 
 ### Melhorado

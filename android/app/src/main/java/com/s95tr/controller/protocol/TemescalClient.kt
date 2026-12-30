@@ -1,5 +1,6 @@
 package com.s95tr.controller.protocol
 
+import com.s95tr.controller.model.AudioStreamInfo
 import com.s95tr.controller.model.ConnectionStatus
 import com.s95tr.controller.model.InputSource
 import com.s95tr.controller.model.SoundEffect
@@ -123,9 +124,11 @@ class TemescalClient(
         listOf(
             "PRODUCT_INFO",
             "SPK_LIST_VIEW_INFO",
+            "PLAY_INFO",
             "EQ_VIEW_INFO",
             "FUNC_VIEW_INFO",
-            "SETTING_VIEW_INFO"
+            "SETTING_VIEW_INFO",
+            "DIAG_INFO"
         ).forEach { view ->
             sendJson(JSONObject().put("cmd", "get").put("msg", view))
             delay(40)
@@ -358,23 +361,50 @@ class TemescalClient(
                     )
                 }
 
-                "SPK_LIST_VIEW_INFO" -> current.copy(
-                    deviceName = data.optString("s_user_name", current.deviceName)
+                "SPK_LIST_VIEW_INFO" -> {
+                    val rawFormat = data.optString("s_audio_source", current.activeAudioFormat)
                         .trim()
-                        .ifEmpty { current.deviceName },
-                    volume = data.optInt("i_vol", current.volume),
-                    volumeMin = data.optInt("i_vol_min", current.volumeMin),
-                    volumeMax = data.optInt("i_vol_max", current.volumeMax),
-                    isMuted = data.optBoolean("b_mute", current.isMuted),
-                    isPoweredOn = data.optBoolean("b_powerstatus", current.isPoweredOn),
-                    wowConnected = data.optBoolean("b_wow_connect", current.wowConnected),
-                    calibrationStatus = data.optInt("i_calibration_status", current.calibrationStatus),
-                    activeAudioFormat = data.optString("s_audio_source", current.activeAudioFormat)
-                        .trim()
-                        .ifEmpty { current.activeAudioFormat },
-                    inputSource = if (data.has("i_curr_func")) {
-                        InputSource.fromId(data.optInt("i_curr_func"))
-                    } else current.inputSource
+                        .ifEmpty { current.activeAudioFormat }
+                    current.copy(
+                        deviceName = data.optString("s_user_name", current.deviceName)
+                            .trim()
+                            .ifEmpty { current.deviceName },
+                        volume = data.optInt("i_vol", current.volume),
+                        volumeMin = data.optInt("i_vol_min", current.volumeMin),
+                        volumeMax = data.optInt("i_vol_max", current.volumeMax),
+                        isMuted = data.optBoolean("b_mute", current.isMuted),
+                        isPoweredOn = data.optBoolean("b_powerstatus", current.isPoweredOn),
+                        wowConnected = data.optBoolean("b_wow_connect", current.wowConnected),
+                        calibrationStatus = data.optInt("i_calibration_status", current.calibrationStatus),
+                        activeAudioFormat = rawFormat,
+                        audioStream = AudioStreamInfo.parse(
+                            rawSource = rawFormat,
+                            streamType = current.audioStream.streamType,
+                            dialogControlAvailable = current.soundOutput.dialogControlAvailable
+                        ),
+                        inputSource = if (data.has("i_curr_func")) {
+                            InputSource.fromId(data.optInt("i_curr_func"))
+                        } else current.inputSource
+                    )
+                }
+
+                "PLAY_INFO" -> {
+                    val streamType = data.optInt("i_stream_type", current.audioStream.streamType)
+                    current.copy(
+                        audioStream = AudioStreamInfo.parse(
+                            rawSource = current.activeAudioFormat,
+                            streamType = streamType,
+                            dialogControlAvailable = current.soundOutput.dialogControlAvailable
+                        )
+                    )
+                }
+
+                "DIAG_INFO" -> current.copy(
+                    wooferConnected = if (data.has("b_woofer_connected")) data.optBoolean("b_woofer_connected") else current.wooferConnected,
+                    rearLeftConnected = if (data.has("b_rear_l_connected")) data.optBoolean("b_rear_l_connected") else current.rearLeftConnected,
+                    rearRightConnected = if (data.has("b_rear_r_connected")) data.optBoolean("b_rear_r_connected") else current.rearRightConnected,
+                    wifiSsid = data.optString("s_ssid", current.wifiSsid),
+                    wifiRssi = data.optInt("i_rssi", current.wifiRssi)
                 )
 
                 "FUNC_VIEW_INFO" -> {

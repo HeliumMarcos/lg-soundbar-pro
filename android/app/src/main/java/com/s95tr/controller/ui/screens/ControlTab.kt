@@ -108,6 +108,7 @@ fun ControlTab(
     var showSoundEffectsSheet by remember { mutableStateOf(false) }
     var showCalibrationDialog by remember { mutableStateOf(false) }
     var showSavePresetDialog by remember { mutableStateOf(false) }
+    var showStreamDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -153,17 +154,41 @@ fun ControlTab(
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
-                            Surface(
-                                color = AccentIndigo.copy(alpha = 0.28f),
-                                shape = RoundedCornerShape(6.dp)
+                            val stream = state.audioStream
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { showStreamDialog = true }
                             ) {
-                                Text(
-                                    text = state.activeAudioFormat.ifBlank { "PCM" },
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AccentPeriwinkle
-                                )
+                                Surface(
+                                    color = if (stream.isSpatial3D) {
+                                        AccentIndigo.copy(alpha = 0.45f)
+                                    } else {
+                                        AccentIndigo.copy(alpha = 0.25f)
+                                    },
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${stream.codecLabel} • ${stream.detailLabel}",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AccentPeriwinkle
+                                    )
+                                }
+                                Surface(
+                                    color = SurfaceCardElevated,
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = stream.channelHint,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextSecondary
+                                    )
+                                }
                             }
                         }
 
@@ -184,13 +209,17 @@ fun ControlTab(
                     }
 
                     Spacer(Modifier.height(12.dp))
+                    val subOk = state.wooferConnected ?: state.isPoweredOn
+                    val rearOk = if (state.rearLeftConnected != null || state.rearRightConnected != null) {
+                        (state.rearLeftConnected == true) && (state.rearRightConnected == true)
+                    } else state.isPoweredOn
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        SpeakerBadge("Subwoofer", connected = state.isPoweredOn)
+                        SpeakerBadge("Subwoofer", connected = subOk)
                         if (state.supportedChannels.any { it.key.contains("rear") }) {
-                            SpeakerBadge("Alto-falante traseiro", connected = state.isPoweredOn)
+                            SpeakerBadge("Alto-falante traseiro", connected = rearOk)
                         }
                     }
                 }
@@ -561,6 +590,31 @@ fun ControlTab(
             dismissButton = {
                 TextButton(onClick = { showSavePresetDialog = false }) {
                     Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    if (showStreamDialog) {
+        val stream = state.audioStream
+        AlertDialog(
+            onDismissRequest = { showStreamDialog = false },
+            containerColor = SurfaceCard,
+            title = { Text("Stream de Áudio Recebido", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Codec: ${stream.codecLabel} (${stream.detailLabel})", color = AccentPeriwinkle, fontWeight = FontWeight.SemiBold)
+                    Text("Canais / Camada: ${stream.channelHint}", color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                    Text("String bruta (s_audio_source): \"${stream.rawSource}\"", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("Stream type (PLAY_INFO): ${stream.streamType}", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    if (state.wifiSsid.isNotBlank()) {
+                        Text("Wi-Fi: ${state.wifiSsid} (sinal ${state.wifiRssi}/5)", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStreamDialog = false }) {
+                    Text("Fechar")
                 }
             }
         )
