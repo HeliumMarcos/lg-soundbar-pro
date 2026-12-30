@@ -1,6 +1,7 @@
 package com.s95tr.controller.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -23,7 +28,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.s95tr.controller.model.SpeakerChannel
 import com.s95tr.controller.ui.theme.AccentIndigo
@@ -34,14 +43,16 @@ import com.s95tr.controller.ui.theme.SurfaceCard
 import com.s95tr.controller.ui.theme.SurfaceCardElevated
 import com.s95tr.controller.ui.theme.TextPrimary
 import com.s95tr.controller.ui.theme.TextSecondary
+import kotlin.math.hypot
 
 /**
- * Mapa visual top-down dos alto-falantes da soundbar.
+ * Mapa visual top-down interativo dos alto-falantes da soundbar.
+ * Permite tocar em qualquer alto-falante do mapa para selecioná-lo e destacá-lo na lista.
+ *
  * Distingue claramente:
  *  - (1) Frontais E/D (referência)
- *  - (2) Central frontal
+ *  - (2) Central frontal + (4) Central superior (up-firing de voz)
  *  - (3) Atmos superiores E/D (up-firing L/R)
- *  - (4) Central superior (up-firing de voz — distinto dos Atmos E/D)
  *  - (5) Surround laterais E/D (side-firing na barra)
  *  - (6) Subwoofer
  *  - (7) Atmos superiores traseiros
@@ -52,7 +63,8 @@ import com.s95tr.controller.ui.theme.TextSecondary
 fun SpeakerMapCard(
     activeChannel: SpeakerChannel?,
     activeDb: Int?,
-    supportedChannels: List<SpeakerChannel>
+    supportedChannels: List<SpeakerChannel>,
+    onChannelSelected: (SpeakerChannel) -> Unit
 ) {
     val hasRear = supportedChannels.any {
         it == SpeakerChannel.REAR || it == SpeakerChannel.REAR_TOP || it == SpeakerChannel.REAR_SIDE
@@ -62,6 +74,9 @@ fun SpeakerMapCard(
     val hasRearTop = SpeakerChannel.REAR_TOP in supportedChannels
     val hasRearSide = SpeakerChannel.REAR_SIDE in supportedChannels
 
+    val density = LocalDensity.current
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+
     val activeDescription = when (activeChannel) {
         SpeakerChannel.SUBWOOFER -> "⑥ Subwoofer (subgrave dedicado)"
         SpeakerChannel.CENTER -> "② Central + ④ Central superior (vozes projetadas)"
@@ -70,7 +85,7 @@ fun SpeakerMapCard(
         SpeakerChannel.REAR -> "⑧ Traseiros frontais (direcionados ao ouvinte)"
         SpeakerChannel.REAR_TOP -> "⑦ Superiores traseiros (Atmos teto traseiro)"
         SpeakerChannel.REAR_SIDE -> "⑨ Laterais traseiros (abertura surround traseira)"
-        null -> "Toque ou arraste um slider para destacar os alto-falantes"
+        null -> "Toque em um alto-falante no mapa ou arraste um slider"
     }
 
     Card(
@@ -84,7 +99,7 @@ fun SpeakerMapCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Mapa Acústico",
+                    text = "Mapa Acústico (toque p/ selecionar)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
@@ -111,13 +126,72 @@ fun SpeakerMapCard(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(168.dp)
+                    .height(172.dp)
+                    .onSizeChanged { canvasSize = it }
+                    .pointerInput(supportedChannels, canvasSize) {
+                        detectTapGestures { tap ->
+                            if (canvasSize.width == 0 || canvasSize.height == 0) return@detectTapGestures
+                            val w = canvasSize.width.toFloat()
+                            val h = canvasSize.height.toFloat()
+                            val cx = w / 2f
+                            val barW = w * 0.44f
+                            val barH = with(density) { 18.dp.toPx() }
+                            val barLeft = cx - barW / 2f
+                            val barTop = h * 0.24f
+                            val upOffset = with(density) { 13.dp.toPx() }
+                            val sideOffset = with(density) { 14.dp.toPx() }
+                            val rearUpOffset = with(density) { 16.dp.toPx() }
+                            val rearSideOffset = with(density) { 16.dp.toPx() }
+                            val hitRadius = with(density) { 30.dp.toPx() }
+
+                            val targets = mutableListOf<Pair<SpeakerChannel, Offset>>()
+                            if (SpeakerChannel.SUBWOOFER in supportedChannels) {
+                                targets += SpeakerChannel.SUBWOOFER to Offset(w * 0.13f, h * 0.44f)
+                            }
+                            if (SpeakerChannel.CENTER in supportedChannels) {
+                                targets += SpeakerChannel.CENTER to Offset(cx, barTop + barH * 0.5f)
+                                targets += SpeakerChannel.CENTER to Offset(cx, barTop - upOffset)
+                            }
+                            if (hasFrontTop) {
+                                targets += SpeakerChannel.FRONT_TOP to Offset(barLeft + barW * 0.22f, barTop - upOffset)
+                                targets += SpeakerChannel.FRONT_TOP to Offset(barLeft + barW * 0.78f, barTop - upOffset)
+                            }
+                            if (hasFrontSide) {
+                                targets += SpeakerChannel.FRONT_SIDE to Offset(barLeft - sideOffset, barTop + barH * 0.5f)
+                                targets += SpeakerChannel.FRONT_SIDE to Offset(barLeft + barW + sideOffset, barTop + barH * 0.5f)
+                            }
+                            if (hasRear) {
+                                val rearY = h * 0.78f
+                                val rearLeftX = w * 0.22f
+                                val rearRightX = w * 0.78f
+                                if (hasRearTop) {
+                                    targets += SpeakerChannel.REAR_TOP to Offset(rearLeftX, rearY - rearUpOffset)
+                                    targets += SpeakerChannel.REAR_TOP to Offset(rearRightX, rearY - rearUpOffset)
+                                }
+                                if (SpeakerChannel.REAR in supportedChannels) {
+                                    targets += SpeakerChannel.REAR to Offset(rearLeftX + rearSideOffset, rearY)
+                                    targets += SpeakerChannel.REAR to Offset(rearRightX - rearSideOffset, rearY)
+                                }
+                                if (hasRearSide) {
+                                    targets += SpeakerChannel.REAR_SIDE to Offset(rearLeftX - rearSideOffset, rearY)
+                                    targets += SpeakerChannel.REAR_SIDE to Offset(rearRightX + rearSideOffset, rearY)
+                                }
+                            }
+
+                            val nearest = targets
+                                .map { (ch, pt) -> ch to hypot(tap.x - pt.x, tap.y - pt.y) }
+                                .minByOrNull { it.second }
+                            if (nearest != null && nearest.second <= hitRadius) {
+                                onChannelSelected(nearest.first)
+                            }
+                        }
+                    }
             ) {
                 val w = size.width
                 val h = size.height
                 val cx = w / 2f
 
-                val dimColor = Color(0xFF3A4050)
+                val dimColor = Color(0xFF4B5366)
                 val bodyColor = SurfaceCardElevated
                 val activeColor = AccentPeriwinkle
                 val voiceUpColor = StatusAmber
@@ -125,7 +199,7 @@ fun SpeakerMapCard(
 
                 // Anel sutil do campo surround
                 drawOval(
-                    color = Color.White.copy(alpha = 0.05f),
+                    color = Color.White.copy(alpha = 0.06f),
                     topLeft = Offset(w * 0.10f, h * 0.24f),
                     size = Size(w * 0.80f, h * 0.62f),
                     style = Stroke(width = 2.dp.toPx())
@@ -159,7 +233,7 @@ fun SpeakerMapCard(
                 if (hasFrontTop) {
                     drawSpeakerDot(
                         Offset(cx, barTop - 13.dp.toPx()),
-                        if (centerActive) voiceUpColor else dimColor.copy(alpha = 0.7f),
+                        if (centerActive) voiceUpColor else dimColor.copy(alpha = 0.75f),
                         active = centerActive,
                         radiusDp = 5.5f
                     )

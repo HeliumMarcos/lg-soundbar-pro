@@ -47,8 +47,18 @@ lg-s95tr-controller/
   - Validar a API oficial **ThinQ Connect** com PAT para extrair o `Device Profile` JSON da S95TR.
   - Caso algum controle avançado não esteja exposto, mapear payloads exatos do protocolo ThinQ2.
 - [ ] **Fase 2 — Protótipo CLI de Controle**: Validar leitura de estado e envio de comandos reais (volume, efeito sonoro, níveis dos 7 canais, EQ, DRC, Neural:X, AV Sync).
-- [ ] **Fase 3 — App Android (Kotlin + Jetpack Compose)**: Implementar o APK com tela principal, mixer completo, presets/macros e Quick Settings Tile.
-- [ ] **Fase 4 — Testes & Release**: Empacotamento do APK assinado, testes na rede local e otimizações de latência.
+- [x] **Fase 3 — App Android Universal (`LG Soundbar Pro`)**:
+  - [x] Cliente nativo Temescal TCP `9741` (AES-256-CBC), detecção automática de modelo e canais.
+  - [x] Controle principal + Funções circulares + Presets de fábrica e personalizados + Auto-Scan Wi-Fi.
+  - [x] Config. Som (`Nível do alto-falante` com Mapa Acústico interativo + `Configurações de tom`) e `Saída de som`.
+- [ ] **Fase 4 — Recursos Avançados, Codec Detalhado, Wi-Fi & Configurações**:
+  - [ ] **Detecção detalhada de Codec e Canais de Áudio**: distinguir AC-3, E-AC-3 (DD+), TrueHD, Dolby Atmos, DTS, DTS-HD MA, DTS:X e contagem de canais (2.0, 5.1, 7.1, etc.) conforme telemetria disponível na soundbar/fonte.
+  - [ ] **Tela de Configurações do Dispositivo & Wi-Fi**:
+    - Informações do dispositivo (modelo, IPv4/IPv6, MAC, canal e banda Wi-Fi `i_wifi_ch`/`i_wifi_bw`, firmware).
+    - Alterar apelido da soundbar (`s_user_name`), brilho do display (`i_back_light`), feedback de voz (`b_voice_feedback`), LG WOWCAST (`i_wow_mode`), Spotify Connect / Google Cast e gerenciamento de rede Wi-Fi.
+  - [ ] **Disparo real de AI Room Calibration** via porta `9741`.
+  - [ ] **Quick Settings Tile** (barra de notificações) e **Widget** de tela inicial.
+  - [ ] **Ícone dedicado + Build Release otimizado (R8/ProGuard)** assinado.
 
 ---
 

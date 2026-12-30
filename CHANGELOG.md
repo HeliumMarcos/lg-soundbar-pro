@@ -4,6 +4,18 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.8.0] - 2026-12-30 — Correção de Canais Parciais, Mapa Acústico Clicável e Descoberta de `DIAG_INFO`
+
+### Corrigido
+- **Bug de canais sumindo ao mover um slider (`TemescalClient.kt`)**: ao alterar um canal individual (ex.: Subwoofer), a S95TR devolve uma notificação parcial contendo apenas a chave modificada (`i_woofer_level`). Agora `supportedChannels` faz **união** em atualizações parciais em vez de sobrescrever a lista, mantendo todos os 7 sliders e todos os drivers do Mapa Acústico sempre visíveis.
+
+### Adicionado
+- **Mapa Acústico Clicável (`SpeakerMapCard.kt` + `SoundSettingsTab.kt`)**: agora é possível **tocar diretamente em qualquer alto-falante no mapa** (Subwoofer, Central/④, Superiores ③, Laterais ⑤, Traseiros ⑧, Superiores Traseiros ⑦, Laterais Traseiros ⑨) para destacá-lo no mapa, acender a borda do slider correspondente e rolar automaticamente até ele.
+- **Descoberta do comando `DIAG_INFO` (TCP 9741)**: retorna status real de conexão sem fio (`b_woofer_connected`, `b_rear_l_connected`, `b_rear_r_connected`), SSID Wi-Fi (`s_ssid`) e sinal (`i_rssi`), já planejado para a tela de Configurações & Wi-Fi.
+- **Roadmap atualizado (`README.md`)**: incluídos itens de **Codec/Canais detalhados** (AC-3 vs E-AC-3 vs TrueHD/Atmos/DTS:X) e **Configurações do Dispositivo & Wi-Fi**.
+
+---
+
 ## [0.7.0] - 2026-12-30 — Mapa Acústico Interativo, Presets Personalizados e Auto-Scan Wi-Fi
 
 ### Adicionado

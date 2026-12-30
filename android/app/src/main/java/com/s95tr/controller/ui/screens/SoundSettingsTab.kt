@@ -1,5 +1,6 @@
 package com.s95tr.controller.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,12 +42,14 @@ import androidx.compose.ui.unit.dp
 import com.s95tr.controller.model.SoundbarState
 import com.s95tr.controller.model.SpeakerChannel
 import com.s95tr.controller.ui.components.SpeakerMapCard
+import com.s95tr.controller.ui.theme.AccentIndigo
 import com.s95tr.controller.ui.theme.AccentPeriwinkle
 import com.s95tr.controller.ui.theme.BgDark
 import com.s95tr.controller.ui.theme.SurfaceCard
 import com.s95tr.controller.ui.theme.SurfaceCardElevated
 import com.s95tr.controller.ui.theme.TextPrimary
 import com.s95tr.controller.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,8 +118,11 @@ private fun SpeakerLevelsSection(
     val lv = state.speakerLevels
     val channels = state.supportedChannels
     var activeChannel by remember { mutableStateOf<SpeakerChannel?>(null) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -123,7 +131,16 @@ private fun SpeakerLevelsSection(
             SpeakerMapCard(
                 activeChannel = activeChannel,
                 activeDb = activeChannel?.let { lv.valueFor(it) },
-                supportedChannels = channels
+                supportedChannels = channels,
+                onChannelSelected = { ch ->
+                    activeChannel = ch
+                    val idx = channels.indexOf(ch)
+                    if (idx >= 0) {
+                        scope.launch {
+                            listState.animateScrollToItem(idx + 2)
+                        }
+                    }
+                }
             )
         }
 
@@ -167,6 +184,7 @@ private fun SpeakerLevelsSection(
                 valueDb = lv.valueFor(channel),
                 minDb = channel.minDb,
                 maxDb = channel.maxDb,
+                highlighted = channel == activeChannel,
                 onInteract = { activeChannel = channel }
             ) { db ->
                 activeChannel = channel
@@ -247,11 +265,15 @@ fun DbSliderCard(
     valueDb: Int,
     minDb: Int,
     maxDb: Int,
+    highlighted: Boolean = false,
     onInteract: () -> Unit = {},
     onValueChange: (Int) -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
+        colors = CardDefaults.cardColors(
+            containerColor = if (highlighted) AccentIndigo.copy(alpha = 0.22f) else SurfaceCard
+        ),
+        border = if (highlighted) BorderStroke(1.5.dp, AccentPeriwinkle) else null,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.clickable { onInteract() }
     ) {

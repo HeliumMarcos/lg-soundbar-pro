@@ -422,6 +422,14 @@ class TemescalClient(
                     val rtMin = data.optInt("i_rear_top_min", CHANNEL_MIN)
                     val rsMin = data.optInt("i_rear_side_min", CHANNEL_MIN)
                     val detectedChannels = SpeakerChannel.entries.filter { data.has(it.key) }
+                    val isFullSnapshot = json.optString("cmd") == "notibyget" && detectedChannels.size >= 2
+                    val mergedChannels = if (isFullSnapshot) {
+                        detectedChannels
+                    } else if (detectedChannels.isNotEmpty()) {
+                        SpeakerChannel.entries.filter { it in current.supportedChannels || it in detectedChannels }
+                    } else {
+                        current.supportedChannels
+                    }
 
                     current.copy(
                         nightMode = data.optBoolean("b_night_time", current.nightMode),
@@ -429,9 +437,7 @@ class TemescalClient(
                         soundEffect = if (data.has("i_curr_eq")) {
                             SoundEffect.fromId(data.optInt("i_curr_eq"))
                         } else current.soundEffect,
-                        supportedChannels = if (detectedChannels.isNotEmpty()) {
-                            detectedChannels
-                        } else current.supportedChannels,
+                        supportedChannels = mergedChannels,
                         speakerLevels = current.speakerLevels.copy(
                             subwoofer = if (data.has("i_woofer_level")) data.optInt("i_woofer_level") + wMin else current.speakerLevels.subwoofer,
                             center = if (data.has("i_center_level")) data.optInt("i_center_level") + cMin else current.speakerLevels.center,
