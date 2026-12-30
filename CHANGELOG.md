@@ -4,6 +4,14 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [0.8.1] - 2026-12-30 — Renomeação do Repositório (`lg-soundbar-pro`) e README Bilíngue (EN / pt-BR)
+
+### Alterado
+- **Repositório renomeado no GitHub**: `HeliumMarcos/lg-s95tr-controller` → **`HeliumMarcos/lg-soundbar-pro`** (com About, descrição e topics atualizados para maior descoberta).
+- **Documentação bilíngue**: `README.md` em inglês (padrão internacional do GitHub) + `README.pt-BR.md` em português do Brasil com alternador de idioma no topo.
+
+---
+
 ## [0.8.0] - 2026-12-30 — Correção de Canais Parciais, Mapa Acústico Clicável e Descoberta de `DIAG_INFO`
 
 ### Corrigido

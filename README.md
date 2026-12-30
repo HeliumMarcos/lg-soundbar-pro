@@ -1,67 +1,86 @@
-# LG S95TR Controller — App Android Personalizado
+<div align="center">
 
-Projeto de engenharia reversa, documentação técnica e desenvolvimento de um aplicativo Android nativo (Kotlin + Jetpack Compose) focado em replicar e **melhorar drasticamente** a experiência de controle da soundbar **LG S95TR (9.1.5 canais)** em relação ao aplicativo oficial **LG ThinQ**.
+# LG Soundbar Pro
+
+**Fast, lightweight, 100% local Android controller for LG Wi-Fi Soundbars (TCP 9741 / Temescal) — no cloud, no LG account, ~10–21 ms latency.**
+
+🇺🇸 **English** | 🇧🇷 **[Português (Brasil)](README.pt-BR.md)**
+
+![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Language](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![Protocol](https://img.shields.io/badge/Protocol-Local%20TCP%209741-4F5FD8)
+![Cloud](https://img.shields.io/badge/Cloud%20Required-None-34D399)
+
+</div>
 
 ---
 
-## Objetivo do Projeto
+## Why LG Soundbar Pro?
 
-O aplicativo oficial **LG ThinQ (v5.2.18330)** ocupa ~602 MB e espalha os controles mais usados da soundbar em diversos submenus lentos. Este projeto visa construir um APK leve, rápido e focado exclusivamente na S95TR com:
+The official **LG ThinQ** app takes **600+ MB**, requires cloud login, and buries everyday soundbar controls across slow nested menus.
 
-- **Controle unificado em menos toques**: Volume, Efeito Sonoro, Codec ativo (`DOLBY AUDIO` / `DTS:X`), Entradas e Modo Noturno acessíveis imediatamente.
-- **Mixer de 7 canais na mesma tela**: Sliders agrupados (Subwoofer, Central, Superior, Lateral, Traseiro, Superior Traseiro, Lateral Traseiro) + EQ de 3 bandas (Agudos, Médio, Grave).
-- **Presets / Macros de 1 toque**: Ex.: *"Cinema Noite"* (Modo Noturno ON, Sub -4 dB, Central +3 dB, DRC ON) ou *"Música Punch"* (Music, Sub +2 dB, Grave +2 dB).
-- **Atalhos nativos Android**: Quick Settings Tile na barra de notificações e Widget de tela inicial.
-- **Camada de transporte desacoplada**: Suporte preparado para comunicação local (baixa latência) e/ou nuvem LG ThinQ Connect, conforme o que a S95TR expor na Fase 1 de descoberta.
+**LG Soundbar Pro** is an open-source, native Android app (**Kotlin + Jetpack Compose**) built to replace and dramatically improve that experience for **any LG Wi-Fi Soundbar** supporting the local **Temescal (TCP `9741`)** protocol (such as **S95TR**, **S95QR**, **S90QY/TR**, **SC9S**, **SG10TY**, **SP/SN/SL/SK** series, and more).
 
 ---
 
-## Estrutura do Repositório
+## Key Features (v0.8.0)
+
+- **100% Local & Ultra-Fast (`~10–21 ms`)**: Talks directly to your soundbar over Wi-Fi via AES-256-CBC TCP `9741` — zero internet, zero LG cloud, zero Personal Access Token (PAT) required.
+- **Universal Auto-Detection**: Automatically identifies your soundbar model (`PRODUCT_INFO`), active inputs (`ai_func_list`), supported DSP Sound Effects (`ai_eq_list`), and physical speaker level groups (`SETTING_VIEW_INFO`).
+- **Wi-Fi Auto-Scan**: Built-in parallel subnet scanner discovers LG Soundbars on your local Wi-Fi automatically — no manual IP typing required.
+- **Interactive Acoustic Speaker Map**: Top-down visual room layout where tapping any speaker highlights and scrolls straight to its slider (distinctly separating front Atmos L/R height drivers from the center up-firing voice driver and side surround drivers).
+- **1-Tap Presets & Custom Macros**: Includes factory presets (*Cinema Atmos*, *Night/Madrugada*, *Music Punch*, *Flat 0 dB*) plus **Save Current State as Custom Preset** (persisted locally).
+- **Streamlined 3-Tab Dark UI**:
+  - **Control**: Live audio codec badge, Power, Volume (`-`/`+`/Slider/Mute), circular tactile **Functions/Inputs** buttons, 8 DSP Sound Effects, 1-Tap Presets, Night Mode, and live Room Calibration status.
+  - **Sound Settings**: Side-by-side **Speaker Levels** (with Interactive Map + 1-tap `Reset 0 dB`) and **Tone Settings** (3-band EQ: Treble, Mid, Bass + `Reset EQ`).
+  - **Sound Output**: DRC (Dolby), Neural:X (DTS), Dialog Control (`0–6`, DTS:X), Auto Volume, AV Sync (`0–300 ms`), Surround Sound, and Auto Power.
+
+---
+
+## Repository Structure
 
 ```text
-lg-s95tr-controller/
-├── README.md                          # Visão geral e roadmap do projeto
-├── CHANGELOG.md                       # Registro cronológico detalhado de cada passo e mudança
-├── .env.example                       # Modelo de configuração local (IP / Token PAT)
-├── assets/
-│   └── screenshots/                   # Prints originais do LG ThinQ v5.2.18330 (S95TR)
+lg-soundbar-pro/
+├── README.md                          # English overview & roadmap
+├── README.pt-BR.md                    # Portuguese (Brazil) overview & roadmap
+├── CHANGELOG.md                       # Detailed step-by-step version history
+├── android/                           # Native Android app (Kotlin + Jetpack Compose + Gradle 9)
+├── assets/screenshots/                # LG ThinQ v5.2.18330 reference screenshots
 ├── docs/
-│   ├── 01-engenharia-reversa-ui.md    # Mapeamento completo de telas, controles, faixas e estados
-│   ├── 02-analise-protocolos.md       # Análise dos protocolos (TCP 9741, ThinQ Connect, ThinQ2)
-│   ├── 03-arquitetura-app-android.md  # Arquitetura Kotlin/Compose e melhorias de UX
-│   └── captures/                      # Dumps de JSON (Device Profile, respostas de rede)
-└── tools/
-    └── probe/                         # Ferramenta CLI em Python para sondar a S95TR
-        ├── README.md
-        ├── requirements.txt
-        └── s95tr_probe.py
+│   ├── 01-engenharia-reversa-ui.md    # Complete UI & feature reverse-engineering map
+│   ├── 02-analise-protocolos.md       # Live TCP 9741 protocol & 0-based dB offset spec
+│   └── 03-arquitetura-app-android.md  # Android Clean/MVVM architecture
+└── tools/probe/                       # Python CLI tools for LAN discovery & TCP 9741 inspection
+    ├── s95tr_probe.py
+    └── temescal_inspect.py
 ```
+
+---
+
+## Building the Android APK
+
+Requirements: **JDK 17–27**, **Android SDK (API 36)**, **Gradle 9.5+**.
+
+1. Configure your local SDK path in `android/local.properties`:
+   ```properties
+   sdk.dir=C\:\\Users\\<YOUR_USER>\\AppData\\Local\\Android\\Sdk
+   ```
+2. Build the debug APK:
+   ```bash
+   cd android
+   gradle assembleDebug
+   ```
+3. Install `android/app/build/outputs/apk/debug/app-debug.apk` on your Android phone connected to the same Wi-Fi network as your LG Soundbar.
 
 ---
 
 ## Roadmap
 
-- [x] **Fase 0 — Levantamento Funcional & Repositório**: Captura e catalogação completa das 7 telas do LG ThinQ v5.2.18330 para a LG S95TR; estruturação do repositório e documentação.
-- [ ] **Fase 1 — Descoberta de Protocolo (Sondagem na S95TR)**:
-  - Executar `tools/probe/s95tr_probe.py` na mesma rede Wi-Fi da soundbar (`L1_IoT`) para verificar portas abertas (TCP `9741`, Cast `8008/8009`, HTTP/UPnP).
-  - Validar a API oficial **ThinQ Connect** com PAT para extrair o `Device Profile` JSON da S95TR.
-  - Caso algum controle avançado não esteja exposto, mapear payloads exatos do protocolo ThinQ2.
-- [ ] **Fase 2 — Protótipo CLI de Controle**: Validar leitura de estado e envio de comandos reais (volume, efeito sonoro, níveis dos 7 canais, EQ, DRC, Neural:X, AV Sync).
-- [x] **Fase 3 — App Android Universal (`LG Soundbar Pro`)**:
-  - [x] Cliente nativo Temescal TCP `9741` (AES-256-CBC), detecção automática de modelo e canais.
-  - [x] Controle principal + Funções circulares + Presets de fábrica e personalizados + Auto-Scan Wi-Fi.
-  - [x] Config. Som (`Nível do alto-falante` com Mapa Acústico interativo + `Configurações de tom`) e `Saída de som`.
-- [ ] **Fase 4 — Recursos Avançados, Codec Detalhado, Wi-Fi & Configurações**:
-  - [ ] **Detecção detalhada de Codec e Canais de Áudio**: distinguir AC-3, E-AC-3 (DD+), TrueHD, Dolby Atmos, DTS, DTS-HD MA, DTS:X e contagem de canais (2.0, 5.1, 7.1, etc.) conforme telemetria disponível na soundbar/fonte.
-  - [ ] **Tela de Configurações do Dispositivo & Wi-Fi**:
-    - Informações do dispositivo (modelo, IPv4/IPv6, MAC, canal e banda Wi-Fi `i_wifi_ch`/`i_wifi_bw`, firmware).
-    - Alterar apelido da soundbar (`s_user_name`), brilho do display (`i_back_light`), feedback de voz (`b_voice_feedback`), LG WOWCAST (`i_wow_mode`), Spotify Connect / Google Cast e gerenciamento de rede Wi-Fi.
-  - [ ] **Disparo real de AI Room Calibration** via porta `9741`.
-  - [ ] **Quick Settings Tile** (barra de notificações) e **Widget** de tela inicial.
-  - [ ] **Ícone dedicado + Build Release otimizado (R8/ProGuard)** assinado.
-
----
-
-## Como Começar (Fase 1)
-
-Consulte [tools/probe/README.md](tools/probe/README.md) para executar a sondagem inicial contra o IP da sua **LG S95TR** e salvar os resultados em `docs/captures/`.
+- [x] **Phase 0–1 — Reverse Engineering & Protocol Validation**: Mapped all LG ThinQ controls and validated live TCP `9741` payloads (`SPK_LIST_VIEW_INFO`, `EQ_VIEW_INFO`, `FUNC_VIEW_INFO`, `SETTING_VIEW_INFO`, `PRODUCT_INFO`, `DIAG_INFO`) including 0-based dB offsets.
+- [x] **Phase 2–3 — Universal Android App (`v0.3.0` → `v0.8.0`)**: Native Kotlin/Compose app, auto-model/channel detection, Wi-Fi Auto-Scan, custom 1-tap presets, clickable Interactive Acoustic Map, and split Sound/Tone & Sound Output tabs.
+- [ ] **Phase 4 — Advanced Telemetry, Wi-Fi & System Integrations**:
+  - [ ] **Detailed Audio Codec & Channel Detection**: Distinguish AC-3, E-AC-3 (DD+), TrueHD, Dolby Atmos, DTS, DTS-HD MA, DTS:X, and channel layout (`2.0`, `5.1`, `7.1`, etc.).
+  - [ ] **Device Settings & Wi-Fi Screen**: Live `DIAG_INFO` telemetry (real Subwoofer / Rear L / Rear R connection status, Wi-Fi SSID & signal strength, IPv4/IPv6, MAC), rename device, display dimmer (`i_back_light`), voice feedback, LG WOWCAST, and Wi-Fi management.
+  - [ ] **Trigger AI Room Calibration** directly over TCP `9741`.
+  - [ ] **Android Quick Settings Tile** & **Home Screen Widget**.
+  - [ ] **Custom App Icon + Minified Signed Release APK** (R8/ProGuard, ~3–4 MB).
