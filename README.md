@@ -23,17 +23,16 @@ The official **LG ThinQ** app takes **600+ MB**, requires cloud login, and burie
 
 ---
 
-## Key Features (v0.8.0)
+## Key Features (v1.0.0)
 
-- **100% Local & Ultra-Fast (`~10–21 ms`)**: Talks directly to your soundbar over Wi-Fi via AES-256-CBC TCP `9741` — zero internet, zero LG cloud, zero Personal Access Token (PAT) required.
+- **100% Local & Ultra-Fast (`~10–24 ms`)**: Talks directly to your soundbar over Wi-Fi via AES-256-CBC TCP `9741` — zero internet, zero LG cloud, zero Personal Access Token (PAT) required.
 - **Universal Auto-Detection**: Automatically identifies your soundbar model (`PRODUCT_INFO`), active inputs (`ai_func_list`), supported DSP Sound Effects (`ai_eq_list`), and physical speaker level groups (`SETTING_VIEW_INFO`).
-- **Wi-Fi Auto-Scan**: Built-in parallel subnet scanner discovers LG Soundbars on your local Wi-Fi automatically — no manual IP typing required.
-- **Interactive Acoustic Speaker Map**: Top-down visual room layout where tapping any speaker highlights and scrolls straight to its slider (distinctly separating front Atmos L/R height drivers from the center up-firing voice driver and side surround drivers).
-- **1-Tap Presets & Custom Macros**: Includes factory presets (*Cinema Atmos*, *Night/Madrugada*, *Music Punch*, *Flat 0 dB*) plus **Save Current State as Custom Preset** (persisted locally).
-- **Streamlined 3-Tab Dark UI**:
-  - **Control**: Live audio codec badge, Power, Volume (`-`/`+`/Slider/Mute), circular tactile **Functions/Inputs** buttons, 8 DSP Sound Effects, 1-Tap Presets, Night Mode, and live Room Calibration status.
-  - **Sound Settings**: Side-by-side **Speaker Levels** (with Interactive Map + 1-tap `Reset 0 dB`) and **Tone Settings** (3-band EQ: Treble, Mid, Bass + `Reset EQ`).
-  - **Sound Output**: DRC (Dolby), Neural:X (DTS), Dialog Control (`0–6`, DTS:X), Auto Volume, AV Sync (`0–300 ms`), Surround Sound, and Auto Power.
+- **Wi-Fi Auto-Scan & Auto-Reconnect**: Built-in parallel subnet scanner discovers LG Soundbars automatically, with `ON_RESUME` auto-reconnection.
+- **Audiophile Interactive Acoustic Map**: Top-down visual room layout with directional acoustic waves — tap any speaker (including Front L/R reference) to highlight and jump straight to its slider, distinctly separating front Atmos L/R (`③`), center up-firing voice (`④`), and side surrounds (`⑤`).
+- **Detailed Audio Codec & Stream Inspector**: Classifies Dolby Atmos, TrueHD, DD+ (E-AC-3), Dolby Digital (AC-3), DTS:X, DTS-HD MA, and PCM with a live tap-to-inspect raw stream popup.
+- **1-Tap Presets & Custom Macros**: Factory presets + **Save Current State as Custom Preset** persisted locally.
+- **Android System Integrations**: Native **Quick Settings Tile** (*Modo Noturno LG*) + **4×1 Home Screen Widget** (Vol −/+, Mute, Night Mode, Power) + custom adaptive vector icon + R8-minified Release APK.
+- **Streamlined 4-Tab Dark UI**: **Control** | **Sound** (Speaker Levels + Tone EQ side-by-side) | **Output** (DRC, Neural:X, Dialog Control, Auto Volume, AV Sync, Surround, Auto Power) | **Settings** (Rename, Display Dimmer, Voice Feedback, Wi-Fi & `DIAG_INFO` hardware telemetry).
 
 ---
 
@@ -78,9 +77,9 @@ Requirements: **JDK 17–27**, **Android SDK (API 36)**, **Gradle 9.5+**.
 
 - [x] **Phase 0–1 — Reverse Engineering & Protocol Validation**: Mapped all LG ThinQ controls and validated live TCP `9741` payloads (`SPK_LIST_VIEW_INFO`, `EQ_VIEW_INFO`, `FUNC_VIEW_INFO`, `SETTING_VIEW_INFO`, `PRODUCT_INFO`, `DIAG_INFO`) including 0-based dB offsets.
 - [x] **Phase 2–3 — Universal Android App (`v0.3.0` → `v0.8.0`)**: Native Kotlin/Compose app, auto-model/channel detection, Wi-Fi Auto-Scan, custom 1-tap presets, clickable Interactive Acoustic Map, and split Sound/Tone & Sound Output tabs.
-- [ ] **Phase 4 — Advanced Telemetry, Wi-Fi & System Integrations**:
-  - [ ] **Detailed Audio Codec & Channel Detection**: Distinguish AC-3, E-AC-3 (DD+), TrueHD, Dolby Atmos, DTS, DTS-HD MA, DTS:X, and channel layout (`2.0`, `5.1`, `7.1`, etc.).
-  - [ ] **Device Settings & Wi-Fi Screen**: Live `DIAG_INFO` telemetry (real Subwoofer / Rear L / Rear R connection status, Wi-Fi SSID & signal strength, IPv4/IPv6, MAC), rename device, display dimmer (`i_back_light`), voice feedback, LG WOWCAST, and Wi-Fi management.
-  - [ ] **Trigger AI Room Calibration** directly over TCP `9741`.
-  - [ ] **Android Quick Settings Tile** & **Home Screen Widget**.
-  - [ ] **Custom App Icon + Minified Signed Release APK** (R8/ProGuard, ~3–4 MB).
+- [x] **Phase 4 — Advanced Telemetry, Wi-Fi & System Integrations (`v0.9.0` → `v1.0.0`)**:
+  - [x] **Audio Codec & Channel Parser + Live Stream Inspector** (Dolby Atmos / TrueHD / E-AC-3 / AC-3 / DTS:X / PCM).
+  - [x] **Device Settings & Wi-Fi Tab** (`DIAG_INFO` wireless hardware diagnostics, Wi-Fi SSID/RSSI/Channel, IPv4/MAC, Rename, Display Dimmer, Voice Feedback, WOWCAST, Auto-Reconnect).
+  - [x] **Android Quick Settings Tile** & **4×1 Home Screen Widget**.
+  - [x] **Custom Adaptive Vector Icon + R8-Minified Release APK**.
+  - [ ] **Live Capture Refinements (optional, requires active playback/calibration)**: Fine-tune AC-3 vs E-AC-3 raw strings if firmware differentiates them, and capture the exact trigger command for **AI Room Calibration**.

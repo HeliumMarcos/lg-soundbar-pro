@@ -240,6 +240,24 @@ class TemescalClient(
         sendSet("SETTING_VIEW_INFO", JSONObject().put("b_auto_power", enabled))
     }
 
+    suspend fun setBackLight(level: Int) {
+        val clamped = level.coerceIn(0, 2)
+        _state.update { it.copy(soundOutput = it.soundOutput.copy(backLight = clamped)) }
+        sendSet("SETTING_VIEW_INFO", JSONObject().put("i_back_light", clamped))
+    }
+
+    suspend fun setVoiceFeedback(enabled: Boolean) {
+        _state.update { it.copy(soundOutput = it.soundOutput.copy(voiceFeedback = enabled)) }
+        sendSet("SETTING_VIEW_INFO", JSONObject().put("b_voice_feedback", enabled))
+    }
+
+    suspend fun setDeviceName(newName: String) {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return
+        _state.update { it.copy(deviceName = clean) }
+        sendSet("SETTING_VIEW_INFO", JSONObject().put("s_user_name", clean))
+    }
+
     suspend fun resetSpeakerLevelsToZero() {
         val channels = _state.value.supportedChannels
         channels.forEach { ch ->
@@ -357,7 +375,13 @@ class TemescalClient(
                     } else current.deviceName
                     current.copy(
                         modelName = detectedModel.ifEmpty { current.modelName },
-                        deviceName = resolvedName
+                        deviceName = resolvedName,
+                        diagnostics = current.diagnostics.copy(
+                            macAddress = data.optString("s_dev_mac", current.diagnostics.macAddress),
+                            country = data.optString("s_country", current.diagnostics.country),
+                            supportSpotify = data.optBoolean("b_support_spotify", current.diagnostics.supportSpotify),
+                            supportThinQ = data.optBoolean("b_support_thinq", current.diagnostics.supportThinQ)
+                        )
                     )
                 }
 
@@ -404,7 +428,10 @@ class TemescalClient(
                     rearLeftConnected = if (data.has("b_rear_l_connected")) data.optBoolean("b_rear_l_connected") else current.rearLeftConnected,
                     rearRightConnected = if (data.has("b_rear_r_connected")) data.optBoolean("b_rear_r_connected") else current.rearRightConnected,
                     wifiSsid = data.optString("s_ssid", current.wifiSsid),
-                    wifiRssi = data.optInt("i_rssi", current.wifiRssi)
+                    wifiRssi = data.optInt("i_rssi", current.wifiRssi),
+                    diagnostics = current.diagnostics.copy(
+                        ampOk = if (data.has("b_fine_amp")) data.optBoolean("b_fine_amp") else current.diagnostics.ampOk
+                    )
                 )
 
                 "FUNC_VIEW_INFO" -> {
@@ -486,7 +513,15 @@ class TemescalClient(
                             avSyncMs = data.optInt("i_av_sync", current.soundOutput.avSyncMs),
                             surroundSound = data.optBoolean("b_rear", current.soundOutput.surroundSound),
                             autoPower = data.optBoolean("b_auto_power", current.soundOutput.autoPower),
-                            backLight = data.optInt("i_back_light", current.soundOutput.backLight)
+                            backLight = data.optInt("i_back_light", current.soundOutput.backLight),
+                            voiceFeedback = data.optBoolean("b_voice_feedback", current.soundOutput.voiceFeedback),
+                            wowMode = data.optInt("i_wow_mode", current.soundOutput.wowMode)
+                        ),
+                        diagnostics = current.diagnostics.copy(
+                            ipv4Address = data.optString("s_ipv4_addr", current.diagnostics.ipv4Address),
+                            ipv6Address = data.optString("s_ipv6_addr", current.diagnostics.ipv6Address),
+                            wifiChannel = data.optInt("i_wifi_ch", current.diagnostics.wifiChannel),
+                            wifiBandwidth = data.optInt("i_wifi_bw", current.diagnostics.wifiBandwidth)
                         )
                     )
                 }

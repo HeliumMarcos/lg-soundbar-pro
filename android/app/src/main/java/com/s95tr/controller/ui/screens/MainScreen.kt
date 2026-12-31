@@ -19,7 +19,12 @@ import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -73,6 +78,18 @@ fun MainScreen(viewModel: SoundbarViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showIpDialog by remember { mutableStateOf(false) }
 
+    // Reconexão e atualização automática ao voltar para o app
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.ensureConnected()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     Scaffold(
         containerColor = BgDark,
         topBar = {
@@ -114,13 +131,19 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-                    label = { Text("Config. Som") }
+                    label = { Text("Som") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Rounded.SurroundSound, contentDescription = null) },
+                    label = { Text("Saída") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                    label = { Text("Saída de som") }
+                    label = { Text("Ajustes") }
                 )
             }
         }
@@ -164,6 +187,15 @@ fun MainScreen(viewModel: SoundbarViewModel) {
                     onAvSyncChange = viewModel::setAvSync,
                     onSurroundChange = viewModel::setSurroundSound,
                     onAutoPowerChange = viewModel::setAutoPower
+                )
+
+                3 -> DeviceSettingsTab(
+                    state = state,
+                    currentIp = currentIp,
+                    onRenameDevice = viewModel::setDeviceName,
+                    onBackLightChange = viewModel::setBackLight,
+                    onVoiceFeedbackChange = viewModel::setVoiceFeedback,
+                    onOpenNetworkDialog = { showIpDialog = true }
                 )
             }
         }

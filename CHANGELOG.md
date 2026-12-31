@@ -4,6 +4,22 @@ Todas as etapas de engenharia reversa, decisões técnicas, descobertas de proto
 
 ---
 
+## [1.0.0] - 2026-12-30 — Release Completo: Ajustes/Wi-Fi, Quick Settings Tile, Widget Home, Ícone Vetorial e Build R8
+
+### Adicionado
+- **4ª Aba — Ajustes do Dispositivo & Wi-Fi (`DeviceSettingsTab.kt`)**:
+  - Edição de apelido da soundbar (`s_user_name`), país/região e status LG WOWCAST.
+  - Controle de **brilho do display frontal (`i_back_light`: Auto/Médio/Escuro)** e toggle de **Feedback de voz (`b_voice_feedback`)**.
+  - Telemetria completa de rede Wi-Fi (`SSID`, sinal `i_rssi/5`, canal Wi-Fi `i_wifi_ch`, IPv4, MAC) com atalho para Auto-Scan.
+  - **Diagnóstico de Hardware em tempo real (`DIAG_INFO`)**: Subwoofer sem fio, Traseiro Esquerdo (L), Traseiro Direito (R) e Amplificador interno.
+- **Auto-reconexão inteligente (`ON_RESUME`)**: ao retornar do segundo plano, o app reconecta ou atualiza automaticamente o estado da soundbar.
+- **Android Quick Settings Tile (`NightModeTileService.kt`)**: atalho nativo **"Modo Noturno LG"** na barra de notificações do Android para alternar o Modo Noturno em 1 toque sem abrir o app.
+- **Widget de Tela Inicial 4×1 (`SoundbarWidgetProvider.kt`)**: controles diretos de **Vol −**, **Vol +**, **Mudo**, **Noturno** e **Power** direto na home do celular.
+- **Ícone Vetorial Adaptativo (`ic_launcher`)**: ícone exclusivo escuro com barra de som e ondas Atmos em índigo/periwinkle.
+- **Build Release Otimizado (R8 / ProGuard)**: `isMinifyEnabled = true` + `isShrinkResources = true` reduzindo drasticamente o tamanho final do APK.
+
+---
+
 ## [0.9.0] - 2026-12-30 — Visual Audiophile do Mapa Acústico + Detecção de Codec/Canais + `DIAG_INFO` Real
 
 ### Melhorado

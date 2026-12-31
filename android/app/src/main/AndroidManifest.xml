@@ -6,10 +6,13 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.LGS95TRController"
         android:usesCleartextTraffic="true">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -19,6 +22,36 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Quick Settings Tile: Modo Noturno LG -->
+        <service
+            android:name=".system.NightModeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_night"
+            android:label="Modo Noturno LG"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Widget de Tela Inicial 4x1 -->
+        <receiver
+            android:name=".system.SoundbarWidgetProvider"
+            android:exported="true"
+            android:label="LG Soundbar Pro">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.s95tr.controller.WIDGET_VOL_DOWN" />
+                <action android:name="com.s95tr.controller.WIDGET_VOL_UP" />
+                <action android:name="com.s95tr.controller.WIDGET_MUTE" />
+                <action android:name="com.s95tr.controller.WIDGET_NIGHT" />
+                <action android:name="com.s95tr.controller.WIDGET_POWER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/soundbar_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

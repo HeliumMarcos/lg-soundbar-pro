@@ -11,13 +11,19 @@ android {
         applicationId = "com.s95tr.controller"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.9.0"
+        versionCode = 9
+        versionName = "1.0.0"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

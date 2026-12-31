@@ -115,7 +115,21 @@ data class SoundOutputSettings(
     val avSyncMs: Int = 0,
     val surroundSound: Boolean = false,
     val autoPower: Boolean = true,
-    val backLight: Int = 0
+    val backLight: Int = 0,
+    val voiceFeedback: Boolean = true,
+    val wowMode: Int = 0
+)
+
+data class DeviceDiagnostics(
+    val macAddress: String = "",
+    val ipv4Address: String = "",
+    val ipv6Address: String = "",
+    val country: String = "",
+    val wifiChannel: Int = 0,
+    val wifiBandwidth: Int = 0,
+    val ampOk: Boolean? = null,
+    val supportSpotify: Boolean = false,
+    val supportThinQ: Boolean = false
 )
 
 data class SoundbarState(
@@ -129,6 +143,7 @@ data class SoundbarState(
     val rearRightConnected: Boolean? = null,
     val wifiSsid: String = "",
     val wifiRssi: Int = 0,
+    val diagnostics: DeviceDiagnostics = DeviceDiagnostics(),
     val volume: Int = 18,
     val volumeMin: Int = 0,
     val volumeMax: Int = 100,

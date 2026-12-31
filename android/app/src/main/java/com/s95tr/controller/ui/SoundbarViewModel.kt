@@ -99,6 +99,18 @@ class SoundbarViewModel(application: Application) : AndroidViewModel(application
     fun setAvSync(ms: Int) = viewModelScope.launch { client.setAvSync(ms) }
     fun setSurroundSound(enabled: Boolean) = viewModelScope.launch { client.setSurroundSound(enabled) }
     fun setAutoPower(enabled: Boolean) = viewModelScope.launch { client.setAutoPower(enabled) }
+    fun setBackLight(level: Int) = viewModelScope.launch { client.setBackLight(level) }
+    fun setVoiceFeedback(enabled: Boolean) = viewModelScope.launch { client.setVoiceFeedback(enabled) }
+    fun setDeviceName(name: String) = viewModelScope.launch { client.setDeviceName(name) }
+
+    fun ensureConnected() {
+        val status = connectionStatus.value
+        if (status is ConnectionStatus.Disconnected || status is ConnectionStatus.Error) {
+            reconnect()
+        } else if (status is ConnectionStatus.Connected) {
+            refresh()
+        }
+    }
 
     fun resetSpeakerLevels() = viewModelScope.launch {
         _activePresetId.value = null
